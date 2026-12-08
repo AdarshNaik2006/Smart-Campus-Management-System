@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Faculty Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Welcome, {{ current_user.full_name }}</h4>
+        <div class="text-muted small">{{ profile.employee_id }} | {{ profile.designation }} — {{ profile.department.name }}</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('attendance.faculty_attendance') }}" class="btn btn-primary btn-sm"><i class="bi bi-clipboard-check me-1"></i>Record Attendance</a>
+        <a href="{{ url_for('marks.faculty_marks') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-award me-1"></i>Enter Marks</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-label">Assigned Classes</div>
+            <div class="stat-value">{{ subject_assignments|length }}</div>
+            <div class="text-muted small">{{ total_assigned_students }} student(s)</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-label">Pending Evaluations</div>
+            <div class="stat-value text-primary">{{ pending_eval_count }}</div>
+            <div class="text-muted small"><a href="{{ url_for('assignments.faculty_assignments') }}" class="text-decoration-none">Review submissions</a></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-label">Low Attendance Alerts</div>
+            <div class="stat-value {% if low_attendance_count > 0 %}text-danger{% endif %}">{{ low_attendance_count }}</div>
+            <div class="text-muted small">Rule-based student alerts</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-label">Low Marks Alerts</div>
+            <div class="stat-value {% if low_marks_count > 0 %}text-warning{% endif %}">{{ low_marks_count }}</div>
+            <div class="text-muted small"><a href="{{ url_for('faculty.student_performance') }}" class="text-decoration-none">View performance</a></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="scms-card mb-3">
+            <div class="card-header"><i class="bi bi-clock me-2 text-primary"></i>Today's Timetable ({{ weekday_name }})</div>
+            <div class="list-group list-group-flush">
+                {% for c in todays_classes %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold small">{{ c.subject.code }} — {{ c.subject.name }}</div>
+                        <div class="text-muted small">{{ c.department.code }} Sem {{ c.semester.number }} Sec {{ c.section.name }} | Room {{ c.classroom }}</div>
+                    </div>
+                    <span class="badge bg-light text-dark border">{{ c.start_time }} - {{ c.end_time }}</span>
+                </div>
+                {% else %}
+                <div class="p-3 text-muted small">No classes scheduled for {{ weekday_name }}.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="scms-card">
+            <div class="card-header"><i class="bi bi-journal-bookmark me-2 text-primary"></i>Assigned Subjects</div>
+            <div class="list-group list-group-flush">
+                {% for sa in subject_assignments %}
+                <div class="list-group-item d-flex justify-content-between align-items-center small">
+                    <span><strong>{{ sa.subject.code }}</strong> — {{ sa.subject.name }}</span>
+                    <span class="badge bg-primary-subtle text-primary">{{ sa.department.code }} Sem {{ sa.semester.number }} ({{ sa.section.name }})</span>
+                </div>
+                {% else %}
+                <div class="p-3 text-muted small">No subjects assigned yet. Contact Admin.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="scms-card mb-3">
+            <div class="card-header"><i class="bi bi-clipboard-data me-2 text-primary"></i>Recent Attendance Sessions</div>
+            <div class="list-group list-group-flush">
+                {% for s in recent_sessions %}
+                <div class="list-group-item d-flex justify-content-between align-items-center small">
+                    <div>
+                        <strong>{{ s.subject.code }}</strong> ({{ s.department.code }} Sem {{ s.semester.number }} - {{ s.section.name }})
+                        <div class="text-muted">{{ s.topic or 'Regular Class' }}</div>
+                    </div>
+                    <span class="badge {% if s.is_cancelled %}bg-secondary{% else %}bg-success-subtle text-success{% endif %}">
+                        {{ s.session_date.strftime('%d %b') }} {% if s.is_cancelled %}(Cancelled){% endif %}
+                    </span>
+                </div>
+                {% else %}
+                <div class="p-3 text-muted small">No attendance sessions recorded yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="scms-card">
+            <div class="card-header"><i class="bi bi-megaphone me-2 text-primary"></i>Recent Notices</div>
+            <div class="list-group list-group-flush">
+                {% for n in recent_notices %}
+                <div class="list-group-item small">
+                    <div class="fw-semibold">{{ n.title }}</div>
+                    <div class="text-muted">{{ n.category }} | {{ n.publish_date.strftime('%d %b %Y') }}</div>
+                </div>
+                {% else %}
+                <div class="p-3 text-muted small">No recent notices.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

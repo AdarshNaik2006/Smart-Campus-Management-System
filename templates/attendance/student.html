@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}My Attendance{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Attendance Summary</h4>
+        <div class="text-muted small">Required minimum threshold: {{ summary.threshold }}% (Cancelled classes are excluded)</div>
+    </div>
+</div>
+
+{% if summary.overall.is_shortage %}
+<div class="alert alert-danger d-flex align-items-center gap-2">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <span><strong>Attendance Shortage Warning:</strong> Your overall attendance ({{ summary.overall.percentage }}%) is below {{ summary.threshold }}%.</span>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Overall Attendance</div><div class="stat-value text-primary">{{ summary.overall.percentage }}%</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Conducted Classes</div><div class="stat-value">{{ summary.overall.conducted }}</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Present</div><div class="stat-value text-success">{{ summary.overall.present }}</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Absent</div><div class="stat-value text-danger">{{ summary.overall.absent }}</div></div></div>
+</div>
+
+<div class="scms-card mb-4">
+    <div class="card-header">Subject-Wise Attendance</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead><tr><th>Subject</th><th>Conducted</th><th>Present</th><th>Absent</th><th>Percentage</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for row in summary.subjects %}
+                <tr>
+                    <td><strong>{{ row.subject.code }}</strong> — {{ row.subject.name }}</td>
+                    <td>{{ row.conducted }}</td>
+                    <td>{{ row.present }}</td>
+                    <td>{{ row.absent }}</td>
+                    <td class="fw-bold">{{ row.percentage }}%</td>
+                    <td>
+                        {% if row.conducted == 0 %}
+                            <span class="badge bg-light text-muted border">No Classes Yet</span>
+                        {% elif row.is_shortage %}
+                            <span class="badge bg-danger">Shortage (&lt;{{ summary.threshold|int }}%)</span>
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success">Regular</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-3">No subjects found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="scms-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Attendance History</span>
+        <form method="get" class="d-flex gap-2">
+            <select name="subject_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All Subjects</option>
+                {% for row in summary.subjects %}
+                <option value="{{ row.subject.id }}" {% if subject_id_filter == row.subject.id %}selected{% endif %}>{{ row.subject.code }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+            <thead><tr><th>Date</th><th>Subject</th><th>Topic</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for h in history %}
+                <tr>
+                    <td>{{ h.attendance_date.strftime('%d %b %Y') }}</td>
+                    <td>{{ h.subject.code }} - {{ h.subject.name }}</td>
+                    <td>{{ h.session.topic or '—' }}</td>
+                    <td>
+                        <span class="badge {% if h.status == 'Present' %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">{{ h.status }}</span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-3">No attendance records available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

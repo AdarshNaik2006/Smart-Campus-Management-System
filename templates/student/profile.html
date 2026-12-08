@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Student Profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="scms-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-person-circle me-2 text-primary"></i>My Student Profile</span>
+                <a href="{{ url_for('auth.change_password') }}" class="btn btn-sm btn-outline-primary">Change Password</a>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 small">
+                    <div class="col-md-6"><span class="text-muted d-block">Full Name</span><strong>{{ current_user.full_name }}</strong></div>
+                    <div class="col-md-6"><span class="text-muted d-block">Email</span><strong>{{ current_user.email }}</strong></div>
+                    <div class="col-md-4"><span class="text-muted d-block">Roll Number</span><strong>{{ profile.roll_number }}</strong></div>
+                    <div class="col-md-4"><span class="text-muted d-block">Department</span><strong>{{ profile.department.code }} — {{ profile.department.name }}</strong></div>
+                    <div class="col-md-4"><span class="text-muted d-block">Semester & Section</span><strong>{{ profile.semester.name }} | Sec {{ profile.section.name }}</strong></div>
+                    <div class="col-md-4"><span class="text-muted d-block">Phone</span><strong>{{ current_user.phone or 'Not provided' }}</strong></div>
+                    <div class="col-md-4"><span class="text-muted d-block">Guardian Name</span><strong>{{ profile.guardian_name or 'Not provided' }}</strong></div>
+                    <div class="col-md-4"><span class="text-muted d-block">Guardian Phone</span><strong>{{ profile.guardian_phone or 'Not provided' }}</strong></div>
+                    <div class="col-12"><span class="text-muted d-block">Address</span><strong>{{ profile.address or 'Not provided' }}</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

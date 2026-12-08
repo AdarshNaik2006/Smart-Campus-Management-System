@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Assessments & Marks Configuration{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <h4 class="fw-bold mb-0">Assessments & Grading Structure</h4>
+    <div class="text-muted small">Configure customizable assessment types, maximum marks, and lock finalized assessments</div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="scms-card mb-3">
+            <div class="card-header">Add Assessment Type</div>
+            <div class="card-body">
+                <form method="post" class="row g-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="add_type">
+                    <div class="col-12"><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g., Internal Assessment" required></div>
+                    <div class="col-7"><input type="text" name="description" class="form-control form-control-sm" placeholder="Description"></div>
+                    <div class="col-5"><input type="number" step="0.5" name="default_max_marks" class="form-control form-control-sm" value="30" placeholder="Max Marks"></div>
+                    <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm w-100">Add Type</button></div>
+                </form>
+                <hr>
+                <ul class="list-group list-group-flush small">
+                    {% for t in assessment_types %}
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>{{ t.name }}</span>
+                        <span class="text-muted">Default Max: {{ t.default_max_marks }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="scms-card mb-3">
+            <div class="card-header">Create Assessment</div>
+            <div class="card-body">
+                <form method="post" class="row g-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="add_assessment">
+                    <div class="col-md-4"><input type="text" name="name" class="form-control form-control-sm" placeholder="Assessment Name (e.g. IA-1)" required></div>
+                    <div class="col-md-4">
+                        <select name="assessment_type_id" class="form-select form-select-sm" required>
+                            {% for t in assessment_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="subject_id" class="form-select form-select-sm" required>
+                            {% for sub in subjects %}<option value="{{ sub.id }}">{{ sub.code }} - {{ sub.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="semester_id" class="form-select form-select-sm" required>
+                            {% for s in semesters %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3"><input type="number" step="0.5" min="1" name="max_marks" class="form-control form-control-sm" placeholder="Max Marks *" required></div>
+                    <div class="col-md-3"><input type="number" step="0.5" min="0" name="passing_marks" class="form-control form-control-sm" placeholder="Passing Marks" value="0"></div>
+                    <div class="col-md-3"><button type="submit" class="btn btn-primary btn-sm w-100">Create Assessment</button></div>
+                </form>
+            </div>
+        </div>
+
+        <div class="scms-card">
+            <div class="card-header">Configured Assessments</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead><tr><th>Assessment</th><th>Type</th><th>Subject</th><th>Sem</th><th>Max Marks</th><th>Lock Status</th></tr></thead>
+                    <tbody>
+                        {% for a in assessments %}
+                        <tr>
+                            <td class="fw-semibold">{{ a.name }}</td>
+                            <td>{{ a.assessment_type.name }}</td>
+                            <td>{{ a.subject.code }}</td>
+                            <td>{{ a.semester.number }}</td>
+                            <td>{{ a.max_marks }}</td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <form method="post" action="{{ url_for('marks.toggle_lock', assessment_id=a.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm {% if a.is_locked %}btn-warning{% else %}btn-outline-secondary{% endif %} py-0">
+                                            {{ 'Locked (Unlock)' if a.is_locked else 'Open (Lock)' }}
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{{ url_for('marks.delete_assessment', assessment_id=a.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-3">No assessments created yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Faculty Profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="scms-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-person-badge me-2 text-primary"></i>Faculty Profile</span>
+                <a href="{{ url_for('auth.change_password') }}" class="btn btn-sm btn-outline-primary">Change Password</a>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" class="row g-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-md-6"><label class="form-label small text-muted">Full Name</label><input type="text" class="form-control" value="{{ current_user.full_name }}" disabled></div>
+                    <div class="col-md-6"><label class="form-label small text-muted">Email</label><input type="text" class="form-control" value="{{ current_user.email }}" disabled></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Employee ID</label><input type="text" class="form-control" value="{{ profile.employee_id }}" disabled></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Department</label><input type="text" class="form-control" value="{{ profile.department.code }}" disabled></div>
+                    <div class="col-md-4"><label class="form-label small text-muted">Designation</label><input type="text" class="form-control" value="{{ profile.designation }}" disabled></div>
+                    <div class="col-md-4"><label class="form-label small fw-semibold">Phone</label><input type="text" name="phone" class="form-control" value="{{ current_user.phone or '' }}"></div>
+                    <div class="col-md-4"><label class="form-label small fw-semibold">Qualification</label><input type="text" name="qualification" class="form-control" value="{{ profile.qualification or '' }}"></div>
+                    <div class="col-md-4"><label class="form-label small fw-semibold">Office Room</label><input type="text" name="office_room" class="form-control" value="{{ profile.office_room or '' }}"></div>
+                    <div class="col-12"><label class="form-label small fw-semibold">Specialization</label><input type="text" name="specialization" class="form-control" value="{{ profile.specialization or '' }}"></div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary">Update Permitted Details</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

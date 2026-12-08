@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Manage Assignments{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <h4 class="fw-bold mb-0">Assignment Management</h4>
+    <div class="text-muted small">Create assignments, set deadlines, and evaluate student submissions</div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="scms-card">
+            <div class="card-header">Create New Assignment</div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" class="row g-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Title *</label>
+                        <input type="text" name="title" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <select name="subject_id" class="form-select form-select-sm" required>
+                            {% for s in subjects %}<option value="{{ s.id }}">{{ s.code }} - {{ s.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Section</label>
+                        <select name="section_id" class="form-select form-select-sm">
+                            <option value="">All Sections</option>
+                            {% for sec in sections %}<option value="{{ sec.id }}">Section {{ sec.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small fw-semibold">Due Date & Time *</label>
+                        <input type="datetime-local" name="due_date" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Max Marks</label>
+                        <input type="number" step="0.5" min="1" name="max_marks" value="10" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Description & Instructions *</label>
+                        <textarea name="description" rows="3" class="form-control form-control-sm" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Attachment (PDF/DOC/DOCX, optional)</label>
+                        <input type="file" name="attachment" class="form-control form-control-sm" accept=".pdf,.doc,.docx">
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="allow_late" value="1" id="allowLateCheck">
+                            <label class="form-check-label small" for="allowLateCheck">Allow late submissions (flagged as Late)</label>
+                        </div>
+                    </div>
+                    <div class="col-12 mt-2">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Publish Assignment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="scms-card">
+            <div class="card-header">Published Assignments</div>
+            <div class="list-group list-group-flush">
+                {% for a in assignments %}
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-bold">{{ a.title }}</div>
+                            <div class="small text-muted">
+                                {{ a.subject.code }} | {{ a.department.code }} Sem {{ a.semester.number }}
+                                {% if a.section %} (Sec {{ a.section.name }}){% else %} (All Sections){% endif %}
+                                | Max: {{ a.max_marks }}
+                            </div>
+                            <div class="small text-muted">Due: {{ a.due_date.strftime('%d %b %Y, %H:%M') }}</div>
+                        </div>
+                        <div class="d-flex flex-column gap-1 align-items-end">
+                            <a href="{{ url_for('assignments.review_submissions', assignment_id=a.id) }}" class="btn btn-sm btn-outline-primary">
+                                Submissions ({{ a.submissions|length }})
+                            </a>
+                            <div class="d-flex gap-1">
+                                <form method="post" action="{{ url_for('assignments.toggle_allow_late', assignment_id=a.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0">
+                                        {{ 'Disable Late' if a.allow_late else 'Allow Late' }}
+                                    </button>
+                                </form>
+                                <form method="post" action="{{ url_for('assignments.delete_assignment', assignment_id=a.id) }}" onsubmit="return confirm('Delete this assignment and all submissions?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted small">No assignments created yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

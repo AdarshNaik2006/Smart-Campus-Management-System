@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+instance/
+*.db
+static/uploads/*
+!static/uploads/.gitkeep
+ml_experiments/data/*.csv
+ml_experiments/outputs/
+.pytest_cache/

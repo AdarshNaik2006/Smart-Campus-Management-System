@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Notice Distribution Details{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Distribution Details: {{ notice.title }}</h4>
+        <div class="text-muted small">Delivered to {{ recipients|length }} user(s) | Read by {{ read_count }}</div>
+    </div>
+    <a href="{{ url_for('notices.manage_notices') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+</div>
+
+<div class="scms-card">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Delivered At</th><th>Read Status</th></tr></thead>
+            <tbody>
+                {% for r in recipients %}
+                <tr>
+                    <td class="fw-semibold">{{ r.user.full_name }}</td>
+                    <td>{{ r.user.email }}</td>
+                    <td>{{ r.user.role_name|capitalize }}</td>
+                    <td>{{ r.delivered_at.strftime('%d %b %Y, %H:%M') }}</td>
+                    <td>
+                        {% if r.is_read %}
+                            <span class="badge bg-success-subtle text-success">Read</span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary">Unread</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No recipient records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

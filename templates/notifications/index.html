@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Notifications</h4>
+        <div class="text-muted small">{{ unread_count }} unread notification(s)</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('notifications.list_notifications', state='all') }}" class="btn btn-sm {% if filter_state == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+        <a href="{{ url_for('notifications.list_notifications', state='unread') }}" class="btn btn-sm {% if filter_state == 'unread' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Unread</a>
+        {% if unread_count > 0 %}
+        <form method="post" action="{{ url_for('notifications.read_all') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-primary">Mark All Read</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="scms-card">
+    <div class="list-group list-group-flush">
+        {% for n in notifications %}
+        <div class="list-group-item d-flex justify-content-between align-items-start gap-3 {% if not n.is_read %}bg-light{% endif %}">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-secondary text-uppercase">{{ n.category }}</span>
+                    <span class="fw-semibold">{{ n.title }}</span>
+                    {% if not n.is_read %}<span class="badge bg-primary">New</span>{% endif %}
+                </div>
+                <p class="mb-1 small text-muted mt-1">{{ n.message }}</p>
+                <small class="text-muted">{{ n.created_at.strftime('%d %b %Y, %H:%M') }}</small>
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+                {% if n.link_url %}
+                <a href="{{ n.link_url }}" class="btn btn-sm btn-outline-primary">Open</a>
+                {% endif %}
+                {% if not n.is_read %}
+                <form method="post" action="{{ url_for('notifications.read_one', notif_id=n.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Mark Read</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted">No notifications found.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

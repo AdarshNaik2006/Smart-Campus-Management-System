@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Complaint Management{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Complaint Management</h4>
+        <div class="text-muted small">Review, assign, respond to, and resolve student complaints</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('complaints.manage_complaints') }}" class="btn btn-sm {% if not status_filter and not overdue_only %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+        <a href="{{ url_for('complaints.manage_complaints', overdue='1') }}" class="btn btn-sm {% if overdue_only %}btn-danger{% else %}btn-outline-danger{% endif %}">Overdue</a>
+        {% for st in statuses %}
+        <a href="{{ url_for('complaints.manage_complaints', status=st) }}" class="btn btn-sm {% if status_filter == st %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ st }}</a>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="row g-3">
+    {% for c in complaints %}
+    <div class="col-12">
+        <div class="scms-card p-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                <div>
+                    <span class="badge bg-dark me-1">{{ c.complaint_code }}</span>
+                    <span class="badge bg-light text-dark border me-1">{{ c.category }}</span>
+                    <strong>{{ c.subject_title }}</strong>
+                    <span class="small text-muted ms-2">by {{ c.student.user.full_name }} ({{ c.student.roll_number }})</span>
+                </div>
+                <div>
+                    {% if c.due_date and c.due_date < today and c.status not in ['Resolved', 'Rejected'] %}
+                        <span class="badge bg-danger me-1">Overdue (Due {{ c.due_date.strftime('%d %b') }})</span>
+                    {% endif %}
+                    <span class="badge {% if c.status == 'Resolved' %}bg-success{% elif c.status == 'Rejected' %}bg-danger{% else %}bg-primary{% endif %}">{{ c.status }}</span>
+                </div>
+            </div>
+            <p class="small mb-2">{{ c.description }}</p>
+            {% if c.attachment_path %}
+            <div class="mb-2"><a href="{{ url_for('complaints.download_attachment', complaint_id=c.id) }}" class="btn btn-sm btn-outline-primary py-0">Download Supporting Attachment</a></div>
+            {% endif %}
+
+            <form method="post" class="row g-2 align-items-end border-top pt-2 mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="complaint_id" value="{{ c.id }}">
+                {% if current_user.is_admin %}
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Assign Faculty / Staff</label>
+                    <select name="assigned_to_user_id" class="form-select form-select-sm">
+                        <option value="">Unassigned</option>
+                        {% for fu in faculty_users %}<option value="{{ fu.id }}" {% if c.assigned_to_user_id == fu.id %}selected{% endif %}>{{ fu.full_name }}</option>{% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold mb-1">Status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        {% for st in statuses %}<option value="{{ st }}" {% if c.status == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold mb-1">Response / Action Note</label>
+                    <input type="text" name="comment" class="form-control form-control-sm" placeholder="Enter update or resolution note..." required>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Update</button>
+                </div>
+            </form>
+
+            {% if c.history %}
+            <div class="mt-2 small text-muted">
+                Latest: <strong>[{{ c.history[0].status }}]</strong> {{ c.history[0].comment }} ({{ c.history[0].created_at.strftime('%d %b %Y %H:%M') }})
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12"><div class="scms-card p-4 text-center text-muted">No complaints match this view.</div></div>
+    {% endfor %}
+</div>
+{% endblock %}

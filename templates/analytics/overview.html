@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Academic Analytics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Academic Analytics & Rule-Based Student Support</h4>
+        <div class="text-muted small">
+            Configured thresholds: Attendance &ge; {{ thresholds.attendance_threshold }}%, Marks &ge; {{ thresholds.low_marks_threshold }}%, Low Subjects &lt; {{ thresholds.low_subjects_threshold }}
+        </div>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <select name="department_id" class="form-select form-select-sm" {% if current_user.is_faculty %}disabled{% endif %}>
+            {% if current_user.is_admin %}<option value="">All Departments</option>{% endif %}
+            {% for d in departments %}<option value="{{ d.id }}" {% if filters.department_id == d.id %}selected{% endif %}>{{ d.code }}</option>{% endfor %}
+        </select>
+        <select name="semester_id" class="form-select form-select-sm">
+            <option value="">All Semesters</option>
+            {% for s in semesters %}<option value="{{ s.id }}" {% if filters.semester_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-primary btn-sm" type="submit">Apply</button>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="scms-card h-100">
+            <div class="card-header">Department Comparison: Attendance vs Marks (%)</div>
+            <div class="card-body"><canvas id="deptPerfChart" height="170"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="scms-card h-100">
+            <div class="card-header">Subject-Wise Average Marks (%)</div>
+            <div class="card-body"><canvas id="subjPerfChart" height="170"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="scms-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-triangle text-warning me-2"></i>Rule-Based Academic Alerts ({{ support_alerts|length }} / {{ total_evaluated }} students)</span>
+        <span class="badge bg-light text-dark border">Deterministic Rule-Based Check (Not AI Prediction)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead><tr><th>Roll No</th><th>Student</th><th>Dept / Sem</th><th>Attendance %</th><th>Marks %</th><th>Alert Reasons</th></tr></thead>
+            <tbody>
+                {% for item in support_alerts %}
+                <tr>
+                    <td class="fw-semibold">{{ item.student.roll_number }}</td>
+                    <td>{{ item.student.user.full_name }}</td>
+                    <td>{{ item.student.department.code }} Sem {{ item.student.semester.number }}</td>
+                    <td>{{ item.support.attendance_percentage }}%</td>
+                    <td>{{ item.support.marks_percentage }}%</td>
+                    <td>{{ item.support.reasons|join(' | ') }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No students currently trigger rule-based support alerts.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const dCtx = document.getElementById('deptPerfChart');
+if (dCtx && typeof Chart !== 'undefined') {
+    new Chart(dCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ dept_labels|tojson }},
+            datasets: [
+                { label: 'Avg Attendance %', data: {{ dept_avg_att|tojson }}, backgroundColor: '#2563eb' },
+                { label: 'Avg Marks %', data: {{ dept_avg_marks|tojson }}, backgroundColor: '#0f2444' }
+            ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+}
+const sCtx = document.getElementById('subjPerfChart');
+if (sCtx && typeof Chart !== 'undefined') {
+    new Chart(sCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ subj_labels|tojson }},
+            datasets: [{ label: 'Avg Marks %', data: {{ subj_avg_marks|tojson }}, backgroundColor: '#2563eb' }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+}
+</script>
+{% endblock %}

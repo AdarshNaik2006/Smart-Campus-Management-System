@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Marks Entry{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Marks Management</h4>
+        <div class="text-muted small">Enter or edit student marks for your assigned subjects before assessment locking</div>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <select name="assessment_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for a in assessments %}
+            <option value="{{ a.id }}" {% if selected_assessment and selected_assessment.id == a.id %}selected{% endif %}>
+                {{ a.subject.code }} — {{ a.name }} (Max {{ a.max_marks }})
+            </option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+{% if selected_assessment %}
+<div class="scms-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>{{ selected_assessment.subject.code }} — {{ selected_assessment.name }} ({{ selected_assessment.assessment_type.name }}) | Max Marks: <strong>{{ selected_assessment.max_marks }}</strong></span>
+        {% if selected_assessment.is_locked %}<span class="badge bg-warning text-dark">Locked by Admin</span>{% endif %}
+    </div>
+    <div class="card-body">
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="assessment_id" value="{{ selected_assessment.id }}">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small">
+                    <thead><tr><th>Roll Number</th><th>Student Name</th><th>Section</th><th>Marks Obtained (0 - {{ selected_assessment.max_marks }})</th><th>Remarks</th></tr></thead>
+                    <tbody>
+                        {% for s in students %}
+                        {% set m = existing_marks.get(s.id) %}
+                        <tr>
+                            <td class="fw-semibold">{{ s.roll_number }}</td>
+                            <td>{{ s.user.full_name }}</td>
+                            <td>{{ s.section.name }}</td>
+                            <td style="max-width: 150px;">
+                                <input type="number" step="0.5" min="0" max="{{ selected_assessment.max_marks }}" name="marks_{{ s.id }}" value="{{ m.marks_obtained if m else '' }}" class="form-control form-control-sm" {% if selected_assessment.is_locked %}disabled{% endif %}>
+                            </td>
+                            <td>
+                                <input type="text" name="remarks_{{ s.id }}" value="{{ m.remarks if m and m.remarks else '' }}" class="form-control form-control-sm" placeholder="Optional remarks" {% if selected_assessment.is_locked %}disabled{% endif %}>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No students found for this assessment.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if students and not selected_assessment.is_locked %}
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Marks</button>
+            {% endif %}
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="scms-card p-4 text-muted">No assessments configured for your assigned subjects yet.</div>
+{% endif %}
+{% endblock %}

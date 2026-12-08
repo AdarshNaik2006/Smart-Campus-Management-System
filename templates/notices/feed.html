@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Notice Board{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Campus Notice Board</h4>
+        <div class="text-muted small">Official announcements, important alerts, and upcoming deadlines</div>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <select name="category" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Categories</option>
+            {% for c in ['Academic', 'Placement', 'Examination', 'Event', 'Administrative', 'General'] %}
+            <option value="{{ c }}" {% if category_filter == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+{% if upcoming_deadlines %}
+<div class="scms-card mb-4 border-primary">
+    <div class="card-header bg-primary-subtle text-primary-emphasis"><i class="bi bi-calendar-check me-2"></i>Upcoming Deadlines</div>
+    <div class="list-group list-group-flush small">
+        {% for d in upcoming_deadlines %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+            <div><strong>{{ d.title }}</strong> — {{ d.action_required or d.category }}</div>
+            <span class="badge bg-danger">{{ d.deadline_date.strftime('%d %b %Y') }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    {% for n in notices %}
+    <div class="col-12">
+        <div class="scms-card p-3 {% if n.is_important %}border-start border-4 border-danger{% endif %}">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <div>
+                    <span class="badge bg-light text-dark border me-1">{{ n.category }}</span>
+                    <span class="badge {% if n.priority == 'High Priority' %}bg-danger{% elif n.priority == 'Medium Priority' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ n.priority }}</span>
+                    <h6 class="fw-bold mt-2 mb-1">{{ n.title }}</h6>
+                </div>
+                <span class="small text-muted">Published {{ n.publish_date.strftime('%d %b %Y') }}</span>
+            </div>
+            <p class="small mb-2">{{ n.content }}</p>
+            <div class="d-flex flex-wrap gap-3 small text-muted align-items-center">
+                {% if n.action_required %}<span><strong>Action:</strong> {{ n.action_required }}</span>{% endif %}
+                {% if n.deadline_date %}<span class="text-danger"><strong>Deadline:</strong> {{ n.deadline_date.strftime('%d %b %Y') }}</span>{% endif %}
+                {% if n.attachment_path %}
+                <a href="{{ url_for('notices.download_attachment', notice_id=n.id) }}" class="btn btn-sm btn-outline-primary py-0">
+                    <i class="bi bi-paperclip me-1"></i>{{ n.original_filename or 'Download Attachment' }}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12"><div class="scms-card p-4 text-center text-muted">No published notices match your filter.</div></div>
+    {% endfor %}
+</div>
+{% endblock %}

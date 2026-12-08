@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Edit User{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">Edit User: {{ target_user.full_name }}</h4>
+    <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary btn-sm">Back to Users</a>
+</div>
+
+<div class="scms-card">
+    <div class="card-body p-4">
+        <form method="post" class="row g-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Full Name</label>
+                <input type="text" name="full_name" value="{{ target_user.full_name }}" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Email</label>
+                <input type="email" name="email" value="{{ target_user.email }}" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Phone</label>
+                <input type="text" name="phone" value="{{ target_user.phone or '' }}" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Reset Password (leave blank to keep current)</label>
+                <input type="password" name="new_password" class="form-control" minlength="8">
+            </div>
+
+            {% if target_user.student_profile %}
+            {% set sp = target_user.student_profile %}
+            <div class="col-12"><hr class="my-2"><h6 class="fw-bold">Student Academic Details</h6></div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Roll Number</label>
+                <input type="text" name="roll_number" value="{{ sp.roll_number }}" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Department</label>
+                <select name="department_id" class="form-select">
+                    {% for d in departments %}<option value="{{ d.id }}" {% if sp.department_id == d.id %}selected{% endif %}>{{ d.code }} - {{ d.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Semester</label>
+                <select name="semester_id" class="form-select">
+                    {% for s in semesters %}<option value="{{ s.id }}" {% if sp.semester_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Section</label>
+                <select name="section_id" class="form-select">
+                    {% for sec in sections %}<option value="{{ sec.id }}" {% if sp.section_id == sec.id %}selected{% endif %}>{{ sec.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Course</label>
+                <select name="course_id" class="form-select">
+                    <option value="">Optional</option>
+                    {% for c in courses %}<option value="{{ c.id }}" {% if sp.course_id == c.id %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Academic Year</label>
+                <select name="academic_year_id" class="form-select">
+                    <option value="">Optional</option>
+                    {% for ay in academic_years %}<option value="{{ ay.id }}" {% if sp.academic_year_id == ay.id %}selected{% endif %}>{{ ay.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Guardian Name</label>
+                <input type="text" name="guardian_name" value="{{ sp.guardian_name or '' }}" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Guardian Phone</label>
+                <input type="text" name="guardian_phone" value="{{ sp.guardian_phone or '' }}" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Address</label>
+                <input type="text" name="address" value="{{ sp.address or '' }}" class="form-control">
+            </div>
+            {% endif %}
+
+            {% if target_user.faculty_profile %}
+            {% set fp = target_user.faculty_profile %}
+            <div class="col-12"><hr class="my-2"><h6 class="fw-bold">Faculty Profile Details</h6></div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Employee ID</label>
+                <input type="text" name="employee_id" value="{{ fp.employee_id }}" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Department</label>
+                <select name="department_id" class="form-select">
+                    {% for d in departments %}<option value="{{ d.id }}" {% if fp.department_id == d.id %}selected{% endif %}>{{ d.code }} - {{ d.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Designation</label>
+                <input type="text" name="designation" value="{{ fp.designation or '' }}" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Qualification</label>
+                <input type="text" name="qualification" value="{{ fp.qualification or '' }}" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Specialization</label>
+                <input type="text" name="specialization" value="{{ fp.specialization or '' }}" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Office Room</label>
+                <input type="text" name="office_room" value="{{ fp.office_room or '' }}" class="form-control">
+            </div>
+            {% endif %}
+
+            <div class="col-12 mt-3">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

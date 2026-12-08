@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Review & Approve Notice{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0">Smart Notice Analyzer Review</h4>
+        <div class="text-muted small">Verify or correct extracted metadata before approving notice distribution</div>
+    </div>
+    <a href="{{ url_for('notices.manage_notices') }}" class="btn btn-outline-secondary btn-sm">Back to Notices</a>
+</div>
+
+<div class="row g-3">
+    {% if analysis %}
+    <div class="col-lg-5">
+        <div class="scms-card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-cpu me-1 text-primary"></i>Local Analyzer Findings</span>
+                <span class="badge bg-primary">Confidence: {{ (analysis.confidence_score * 100)|int }}%</span>
+            </div>
+            <div class="card-body small">
+                <ul class="list-unstyled mb-2">
+                    <li class="mb-1"><strong>Detected Department:</strong> {{ analysis.detected_department or 'Not mentioned' }}</li>
+                    <li class="mb-1"><strong>Detected Semester:</strong> {{ analysis.detected_semester or 'Not mentioned' }}</li>
+                    <li class="mb-1"><strong>Detected Section:</strong> {{ analysis.detected_section or 'Not mentioned' }}</li>
+                    <li class="mb-1"><strong>Detected Category:</strong> {{ analysis.detected_category }}</li>
+                    <li class="mb-1"><strong>Detected Priority:</strong> {{ analysis.detected_priority }}</li>
+                    <li class="mb-1"><strong>Detected Deadline:</strong> {{ analysis.detected_deadline or 'Not mentioned' }}</li>
+                    <li class="mb-1"><strong>Action Required:</strong> {{ analysis.detected_action or 'None extracted' }}</li>
+                    <li class="mb-1"><strong>Target Audience:</strong> {{ analysis.target_audience_summary }}</li>
+                </ul>
+                <div class="p-2 bg-light rounded border text-muted" style="font-size: 0.78rem;">
+                    <strong>Transparency Notes:</strong><br>{{ analysis.confidence_notes }}
+                </div>
+                <div class="alert alert-info py-2 mt-3 mb-0">
+                    <i class="bi bi-people me-1"></i>Estimated matching recipients: <strong>{{ preview_count }}</strong> active user(s).
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="col-lg-{{ '7' if analysis else '12' }}">
+        <div class="scms-card">
+            <div class="card-header">Admin Review & Approval Form</div>
+            <div class="card-body">
+                <form method="post" class="row g-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Title</label>
+                        <input type="text" name="title" value="{{ notice.title }}" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Notice Content</label>
+                        <textarea name="content" rows="4" class="form-control form-control-sm" required>{{ notice.content }}</textarea>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Category</label>
+                        <select name="category" class="form-select form-select-sm">
+                            {% for c in ['General', 'Academic', 'Placement', 'Examination', 'Event', 'Administrative'] %}
+                            <option value="{{ c }}" {% if notice.category == c %}selected{% endif %}>{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Priority Level</label>
+                        <select name="priority" class="form-select form-select-sm">
+                            {% for p in ['High Priority', 'Medium Priority', 'General'] %}
+                            <option value="{{ p }}" {% if notice.priority == p %}selected{% endif %}>{{ p }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_important" value="1" id="impChk" {% if notice.is_important %}checked{% endif %}>
+                            <label class="form-check-label small fw-semibold" for="impChk">Mark Important</label>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="target_all" value="1" id="targetAllChk" {% if notice.target_all %}checked{% endif %}>
+                            <label class="form-check-label small fw-semibold" for="targetAllChk">Target All Campus Users (uncheck to target specific department/semester/section)</label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Target Department</label>
+                        <select name="target_department_id" class="form-select form-select-sm">
+                            <option value="">All Departments</option>
+                            {% for d in departments %}<option value="{{ d.id }}" {% if notice.target_department_id == d.id %}selected{% endif %}>{{ d.code }} - {{ d.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Target Semester</label>
+                        <select name="target_semester_id" class="form-select form-select-sm">
+                            <option value="">All Semesters</option>
+                            {% for s in semesters %}<option value="{{ s.id }}" {% if notice.target_semester_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Target Section</label>
+                        <select name="target_section_id" class="form-select form-select-sm">
+                            <option value="">All Sections</option>
+                            {% for sec in sections %}<option value="{{ sec.id }}" {% if notice.target_section_id == sec.id %}selected{% endif %}>Section {{ sec.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Publish Date</label>
+                        <input type="date" name="publish_date" value="{{ notice.publish_date.isoformat() }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Deadline Date</label>
+                        <input type="date" name="deadline_date" value="{{ notice.deadline_date.isoformat() if notice.deadline_date else '' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Expiry Date</label>
+                        <input type="date" name="expiry_date" value="{{ notice.expiry_date.isoformat() if notice.expiry_date else '' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Action Required</label>
+                        <input type="text" name="action_required" value="{{ notice.action_required or '' }}" class="form-control form-control-sm">
+                    </div>
+
+                    <div class="col-12 d-flex flex-wrap gap-2 mt-3">
+                        <button type="submit" name="action_mode" value="reanalyze" class="btn btn-outline-info">
+                            <i class="bi bi-arrow-repeat me-1"></i>Re-run Analyzer
+                        </button>
+                        <button type="submit" name="action_mode" value="save_draft" class="btn btn-outline-secondary">Save Draft Only</button>
+                        <button type="submit" name="action_mode" value="approve" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-1"></i>Approve & Distribute Notice
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const targetAllChk = document.getElementById('targetAllChk');
+const targetSelects = document.querySelectorAll('select[name="target_department_id"], select[name="target_semester_id"], select[name="target_section_id"]');
+if (targetAllChk && targetSelects.length) {
+    targetSelects.forEach(function (sel) {
+        sel.addEventListener('change', function () {
+            if (sel.value !== '') {
+                targetAllChk.checked = false;
+            }
+        });
+    });
+    targetAllChk.addEventListener('change', function () {
+        if (targetAllChk.checked) {
+            targetSelects.forEach(function (sel) { sel.value = ''; });
+        }
+    });
+}
+</script>
+{% endblock %}

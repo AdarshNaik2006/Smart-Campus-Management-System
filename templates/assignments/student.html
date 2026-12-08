@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}My Assignments{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <h4 class="fw-bold mb-0">Assignments</h4>
+    <div class="text-muted small">View assignment briefs, submit text or PDF/DOC/DOCX answers, and track grades and feedback</div>
+</div>
+
+<div class="row g-3">
+    {% for a in assignments %}
+    {% set sub = submissions.get(a.id) %}
+    {% set past_due = now > a.due_date %}
+    <div class="col-lg-6">
+        <div class="scms-card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><strong>{{ a.subject.code }}</strong> — {{ a.title }}</span>
+                {% if sub and sub.status == 'evaluated' %}
+                    <span class="badge bg-success">Evaluated: {{ sub.marks_awarded }} / {{ a.max_marks }}</span>
+                {% elif sub %}
+                    <span class="badge bg-primary">Submitted {% if sub.is_late %}(Late){% endif %}</span>
+                {% elif past_due and not a.allow_late %}
+                    <span class="badge bg-danger">Deadline Passed</span>
+                {% else %}
+                    <span class="badge bg-warning text-dark">Pending</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-2">{{ a.description }}</p>
+                <div class="small mb-2">
+                    <strong>Due:</strong> {{ a.due_date.strftime('%d %b %Y, %H:%M') }} | <strong>Max Marks:</strong> {{ a.max_marks }}
+                    {% if a.attachment_path %}
+                    | <a href="{{ url_for('assignments.download_brief', assignment_id=a.id) }}">Download Brief</a>
+                    {% endif %}
+                </div>
+
+                {% if sub and sub.status == 'evaluated' %}
+                    <div class="alert alert-success py-2 small mb-0">
+                        <strong>Marks:</strong> {{ sub.marks_awarded }} / {{ a.max_marks }}<br>
+                        <strong>Faculty Feedback:</strong> {{ sub.feedback or 'No additional comments.' }}
+                    </div>
+                {% else %}
+                    {% if sub %}
+                    <div class="alert alert-info py-2 small">
+                        Submitted on {{ sub.submitted_at.strftime('%d %b %Y, %H:%M') }}
+                        {% if sub.file_path %}| <a href="{{ url_for('assignments.download_submission', submission_id=sub.id) }}">{{ sub.original_filename }}</a>{% endif %}
+                    </div>
+                    {% endif %}
+
+                    {% if not past_due or a.allow_late %}
+                    <form method="post" enctype="multipart/form-data" class="row g-2">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="assignment_id" value="{{ a.id }}">
+                        <div class="col-12">
+                            <textarea name="submission_text" rows="2" class="form-control form-control-sm" placeholder="Enter your answer or notes here...">{{ sub.submission_text if sub and sub.submission_text else '' }}</textarea>
+                        </div>
+                        <div class="col-8">
+                            <input type="file" name="submission_file" class="form-control form-control-sm" accept=".pdf,.doc,.docx">
+                        </div>
+                        <div class="col-4">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">{{ 'Resubmit' if sub else 'Submit' }}</button>
+                        </div>
+                    </form>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12"><div class="scms-card p-4 text-center text-muted">No assignments posted for your class yet.</div></div>
+    {% endfor %}
+</div>
+{% endblock %}

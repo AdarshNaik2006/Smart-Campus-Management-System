@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Attendance Management{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Attendance Management</h4>
+        <div class="text-muted small">Method 1: Mark individual Present/Absent | Method 2: Mark All Present, then toggle Absentees</div>
+    </div>
+</div>
+
+<!-- Class Selection -->
+<div class="scms-card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Department</label>
+                <select name="department_id" class="form-select form-select-sm" required>
+                    {% for d in departments %}<option value="{{ d.id }}" {% if selected.department_id == d.id %}selected{% endif %}>{{ d.code }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Semester</label>
+                <select name="semester_id" class="form-select form-select-sm" required>
+                    {% for s in semesters %}<option value="{{ s.id }}" {% if selected.semester_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Section</label>
+                <select name="section_id" class="form-select form-select-sm" required>
+                    {% for sec in sections %}<option value="{{ sec.id }}" {% if selected.section_id == sec.id %}selected{% endif %}>Sec {{ sec.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Subject</label>
+                <select name="subject_id" class="form-select form-select-sm" required>
+                    {% for sub in subjects %}<option value="{{ sub.id }}" {% if selected.subject_id == sub.id %}selected{% endif %}>{{ sub.code }} - {{ sub.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Date</label>
+                <input type="date" name="session_date" value="{{ selected.session_date }}" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Load</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if not is_authorized %}
+<div class="alert alert-warning">
+    Select a class and subject assigned to you to record or edit attendance.
+</div>
+{% else %}
+<div class="scms-card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>
+            <i class="bi bi-people me-1 text-primary"></i>
+            {% if existing_session %}Edit Attendance Session ({{ selected.session_date }}){% else %}Record Attendance ({{ selected.session_date }}){% endif %}
+        </span>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-success-subtle text-success">Present: <span id="attPresentCount">0</span></span>
+            <span class="badge bg-danger-subtle text-danger">Absent: <span id="attAbsentCount">0</span></span>
+            <button type="button" id="markAllPresentBtn" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-check2-all me-1"></i>Mark All Present
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="department_id" value="{{ selected.department_id }}">
+            <input type="hidden" name="semester_id" value="{{ selected.semester_id }}">
+            <input type="hidden" name="section_id" value="{{ selected.section_id }}">
+            <input type="hidden" name="subject_id" value="{{ selected.subject_id }}">
+            <input type="hidden" name="session_date" value="{{ selected.session_date }}">
+            <input type="hidden" name="allow_update" value="{{ '1' if existing_session else '0' }}">
+
+            <div class="row g-2 mb-3 align-items-center">
+                <div class="col-md-7">
+                    <input type="text" name="topic" class="form-control form-control-sm" placeholder="Topic covered in class (optional)" value="{{ existing_session.topic if existing_session and existing_session.topic else '' }}">
+                </div>
+                <div class="col-md-5">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="is_cancelled" value="1" id="cancelledCheck" {% if existing_session and existing_session.is_cancelled %}checked{% endif %}>
+                        <label class="form-check-label small fw-semibold" for="cancelledCheck">
+                            Mark class as Cancelled (excluded from conducted total)
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-3 small">
+                    <thead>
+                        <tr>
+                            <th>Roll Number</th>
+                            <th>Student Name</th>
+                            <th>Alert</th>
+                            <th class="text-end">Attendance Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in students %}
+                        {% set cur_status = existing_map.get(s.id, 'Present') %}
+                        <tr>
+                            <td class="fw-semibold">{{ s.roll_number }}</td>
+                            <td>{{ s.user.full_name }}</td>
+                            <td>
+                                {% if s.id in shortage_ids %}
+                                    <span class="badge bg-danger-subtle text-danger">Below {{ threshold|int }}%</span>
+                                {% else %}
+                                    <span class="badge bg-light text-muted border">OK</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <input type="radio" class="btn-check att-radio-present" name="status_{{ s.id }}" id="p_{{ s.id }}" value="Present" {% if cur_status == 'Present' %}checked{% endif %}>
+                                    <label class="btn btn-outline-success" for="p_{{ s.id }}">Present</label>
+
+                                    <input type="radio" class="btn-check att-radio-absent" name="status_{{ s.id }}" id="a_{{ s.id }}" value="Absent" {% if cur_status == 'Absent' %}checked{% endif %}>
+                                    <label class="btn btn-outline-danger" for="a_{{ s.id }}">Absent</label>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">No active students found in this class.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if students %}
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i>{{ 'Update Attendance' if existing_session else 'Save Attendance' }}
+            </button>
+            {% endif %}
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<div class="scms-card">
+    <div class="card-header">Attendance History</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+            <thead><tr><th>Date</th><th>Subject</th><th>Class</th><th>Topic</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for sess in recent_sessions %}
+                <tr>
+                    <td>{{ sess.session_date.strftime('%d %b %Y') }}</td>
+                    <td>{{ sess.subject.code }} - {{ sess.subject.name }}</td>
+                    <td>{{ sess.department.code }} Sem {{ sess.semester.number }} ({{ sess.section.name }})</td>
+                    <td>{{ sess.topic or '—' }}</td>
+                    <td>
+                        {% if sess.is_cancelled %}
+                            <span class="badge bg-secondary">Cancelled</span>
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success">Conducted ({{ sess.records|length }})</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('attendance.faculty_attendance', department_id=sess.department_id, semester_id=sess.semester_id, section_id=sess.section_id, subject_id=sess.subject_id, session_date=sess.session_date.isoformat(), mode='edit') }}" class="btn btn-sm btn-outline-primary py-0">Edit</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-3">No attendance history yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

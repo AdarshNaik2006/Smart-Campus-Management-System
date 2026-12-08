@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Marks & Academic Performance{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <h4 class="fw-bold mb-0">Marks & Academic Performance</h4>
+    <div class="text-muted small">Subject-wise assessment breakdown, totals, percentages, and visual comparison</div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Total Marks Obtained</div><div class="stat-value">{{ summary.total_obtained }} / {{ summary.total_max }}</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Overall Percentage</div><div class="stat-value text-primary">{{ summary.overall_percentage }}%</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Subjects Assessed</div><div class="stat-value">{{ summary.subjects|length }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="scms-card h-100">
+            <div class="card-header">Subject Performance Comparison (%)</div>
+            <div class="card-body">
+                <canvas id="studentMarksChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="scms-card h-100">
+            <div class="card-header">Subject-Wise Summary</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead><tr><th>Subject</th><th>Obtained</th><th>Max</th><th>Percentage</th></tr></thead>
+                    <tbody>
+                        {% for row in summary.subjects %}
+                        <tr>
+                            <td><strong>{{ row.subject.code }}</strong> — {{ row.subject.name }}</td>
+                            <td>{{ row.obtained }}</td>
+                            <td>{{ row.max_marks }}</td>
+                            <td class="fw-bold {% if row.is_low %}text-danger{% else %}text-primary{% endif %}">{{ row.percentage }}%</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">No marks published yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="scms-card mb-4">
+    <div class="card-header">Semester Progress</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+            <thead><tr><th>Semester</th><th>Total Obtained</th><th>Total Max</th><th>Percentage</th></tr></thead>
+            <tbody>
+                {% for sp_row in summary.semester_progress %}
+                <tr>
+                    <td class="fw-semibold">{{ sp_row.semester.name }}</td>
+                    <td>{{ sp_row.obtained }}</td>
+                    <td>{{ sp_row.max_marks }}</td>
+                    <td class="fw-bold text-primary">{{ sp_row.percentage }}%</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-3">No semester progress data available yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="scms-card">
+    <div class="card-header">Detailed Assessment Marks</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead><tr><th>Subject</th><th>Assessment</th><th>Type</th><th>Marks</th><th>Percentage</th><th>Remarks</th></tr></thead>
+            <tbody>
+                {% for rec in summary.records %}
+                <tr>
+                    <td>{{ rec.subject.code }} - {{ rec.subject.name }}</td>
+                    <td class="fw-semibold">{{ rec.assessment.name }}</td>
+                    <td>{{ rec.assessment.assessment_type.name }}</td>
+                    <td>{{ rec.mark.marks_obtained }} / {{ rec.assessment.max_marks }}</td>
+                    <td>{{ rec.percentage }}%</td>
+                    <td>{{ rec.mark.remarks or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-3">No assessment records available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const smCtx = document.getElementById('studentMarksChart');
+if (smCtx && typeof Chart !== 'undefined') {
+    new Chart(smCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_labels|tojson }},
+            datasets: [{
+                label: 'Percentage (%)',
+                data: {{ chart_percentages|tojson }},
+                backgroundColor: '#2563eb',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, max: 100 } }
+        }
+    });
+}
+</script>
+{% endblock %}

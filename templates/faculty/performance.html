@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Student Performance{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Class Performance & Rule-Based Alerts</h4>
+        <div class="text-muted small">Alerts below are rule-based academic threshold checks, not AI predictions.</div>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <select name="assignment_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for a in subject_assignments %}
+            <option value="{{ a.id }}" {% if selected_assign and selected_assign.id == a.id %}selected{% endif %}>
+                {{ a.subject.code }} — {{ a.department.code }} Sem {{ a.semester.number }} (Sec {{ a.section.name }})
+            </option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+{% if selected_assign %}
+<div class="scms-card mb-3">
+    <div class="card-header">Subject Attendance vs Marks (%) — {{ selected_assign.subject.code }}</div>
+    <div class="card-body">
+        <canvas id="classPerfChart" height="120"></canvas>
+    </div>
+</div>
+
+<div class="scms-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead>
+                <tr>
+                    <th>Roll No</th>
+                    <th>Student Name</th>
+                    <th>Subject Att %</th>
+                    <th>Overall Att %</th>
+                    <th>Subject Marks %</th>
+                    <th>Overall Marks %</th>
+                    <th>Rule-Based Academic Support</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in student_rows %}
+                <tr>
+                    <td class="fw-semibold">{{ r.student.roll_number }}</td>
+                    <td>{{ r.student.user.full_name }}</td>
+                    <td>{{ r.subject_att }}%</td>
+                    <td>{{ r.overall_att }}%</td>
+                    <td>{{ r.subject_marks }}%</td>
+                    <td>{{ r.overall_marks }}%</td>
+                    <td>
+                        {% if r.support.needs_support %}
+                            <span class="badge bg-warning text-dark">Rule-Based Alert</span>
+                            <div class="text-muted mt-1">{{ r.support.reasons|join(' | ') }}</div>
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success">On Track</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No students found in this class.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="scms-card p-4 text-muted">No classes assigned to you yet.</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if selected_assign %}
+<script>
+const pctx = document.getElementById('classPerfChart');
+if (pctx && typeof Chart !== 'undefined') {
+    new Chart(pctx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_labels|tojson }},
+            datasets: [
+                { label: 'Attendance %', data: {{ chart_attendance|tojson }}, backgroundColor: '#2563eb' },
+                { label: 'Marks %', data: {{ chart_marks|tojson }}, backgroundColor: '#0f2444' }
+            ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+}
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Institution Settings{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="scms-card">
+            <div class="card-header"><i class="bi bi-gear me-2 text-primary"></i>Institution Branding & Academic Thresholds</div>
+            <div class="card-body p-4">
+                <form method="post" enctype="multipart/form-data" class="row g-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Institution Name</label>
+                        <input type="text" name="institution_name" value="{{ inst.institution_name }}" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Short Name / Acronym</label>
+                        <input type="text" name="institution_short_name" value="{{ inst.institution_short_name }}" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Tagline</label>
+                        <input type="text" name="institution_tagline" value="{{ inst.institution_tagline or '' }}" class="form-control">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Institution Logo (PNG/JPG/SVG/WEBP)</label>
+                        <input type="file" name="logo" class="form-control" accept=".png,.jpg,.jpeg,.svg,.webp">
+                    </div>
+                    <div class="col-12"><hr class="my-2"><h6 class="fw-bold">Configurable Rule-Based Academic Thresholds</h6></div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Minimum Attendance (%)</label>
+                        <input type="number" step="0.5" min="0" max="100" name="attendance_threshold" value="{{ inst.attendance_threshold }}" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Low Marks Threshold (%)</label>
+                        <input type="number" step="0.5" min="0" max="100" name="low_marks_threshold" value="{{ inst.low_marks_threshold }}" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Low Subjects Count Alert</label>
+                        <input type="number" min="1" max="12" name="low_subjects_threshold" value="{{ inst.low_subjects_threshold }}" class="form-control" required>
+                    </div>
+                    <div class="col-12 mt-3">
+                        <button type="submit" class="btn btn-primary">Save Institution Settings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

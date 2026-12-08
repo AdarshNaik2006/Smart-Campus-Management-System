@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Sign In | {{ institution.institution_name if institution else 'Smart Campus Management System' }}{% endblock %}
+{% block auth_content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="text-center mb-4">
+            {% if institution and institution.logo_path %}
+                <img src="{{ url_for('auth.serve_logo', filename=institution.logo_path) }}" alt="Institution Logo" style="height: 52px;" class="mb-2">
+            {% else %}
+                <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary text-white mb-2" style="width: 52px; height: 52px; font-size: 1.5rem;">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </div>
+            {% endif %}
+            <h4 class="fw-bold mb-1">{{ institution.institution_name if institution else 'Smart Campus Management System' }}</h4>
+            <p class="text-muted small mb-0">{{ institution.institution_tagline if institution else 'Unified Academic & Campus Operations Portal' }}</p>
+        </div>
+
+        <form method="post" action="{{ url_for('auth.login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label for="email" class="form-label fw-semibold small">Email Address</label>
+                <input type="email" class="form-control" id="email" name="email" placeholder="user@campus.edu" required autofocus>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label fw-semibold small">Password</label>
+                <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
+                <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+            </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top text-center text-muted small">
+            <i class="bi bi-shield-lock me-1"></i> Accounts are provisioned exclusively by the Campus Administrator.
+        </div>
+    </div>
+</div>
+{% endblock %}

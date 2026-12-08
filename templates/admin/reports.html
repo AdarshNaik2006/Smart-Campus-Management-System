@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Reports & Exports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Reports & Data Export</h4>
+        <div class="text-muted small">Generate downloadable CSV and Excel reports across campus operations</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <label for="reportDeptFilter" class="small fw-semibold mb-0">Department Filter:</label>
+        <select id="reportDeptFilter" class="form-select form-select-sm" style="width: auto;">
+            <option value="">All Departments</option>
+            {% for d in departments %}
+            <option value="{{ d.id }}">{{ d.code }} - {{ d.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<div class="row g-3">
+    {% set report_cards = [
+        ('attendance', 'Student Attendance Report', 'Overall attendance, conducted classes, and shortage flags per student.', 'bi-clipboard-check', true),
+        ('marks', 'Student Marks Report', 'Total marks, percentages, and low-scoring subject counts.', 'bi-award', true),
+        ('department_performance', 'Department Performance Report', 'Department-level averages for attendance, marks, and enrollment.', 'bi-building', false),
+        ('faculty_assignments', 'Faculty Assignments Report', 'All active faculty-to-subject and section allocations.', 'bi-person-badge', false),
+        ('complaints', 'Complaint Status Report', 'Complaint tracking codes, categories, assignees, and resolution status.', 'bi-chat-square-text', false),
+        ('academic_progress', 'Academic Progress & Support Report', 'Rule-based student support identification across attendance and marks.', 'bi-graph-up', true)
+    ] %}
+    {% for rtype, rtitle, rdesc, ricon, supports_dept in report_cards %}
+    <div class="col-md-6 col-lg-4">
+        <div class="scms-card h-100 d-flex flex-column justify-content-between p-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="stat-icon"><i class="bi {{ ricon }}"></i></div>
+                    <h6 class="fw-bold mb-0">{{ rtitle }}</h6>
+                </div>
+                <p class="small text-muted">{{ rdesc }}</p>
+            </div>
+            <div class="d-flex gap-2 mt-2">
+                <a href="{{ url_for('admin.export_report', report_type=rtype, format='csv') }}"
+                   data-base-href="{{ url_for('admin.export_report', report_type=rtype, format='csv') }}"
+                   data-supports-dept="{{ '1' if supports_dept else '0' }}"
+                   class="btn btn-outline-primary btn-sm flex-fill report-export-link">
+                    <i class="bi bi-filetype-csv me-1"></i>CSV
+                </a>
+                <a href="{{ url_for('admin.export_report', report_type=rtype, format='xlsx') }}"
+                   data-base-href="{{ url_for('admin.export_report', report_type=rtype, format='xlsx') }}"
+                   data-supports-dept="{{ '1' if supports_dept else '0' }}"
+                   class="btn btn-primary btn-sm flex-fill report-export-link">
+                    <i class="bi bi-file-earmark-excel me-1"></i>Excel
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const deptSel = document.getElementById('reportDeptFilter');
+if (deptSel) {
+    deptSel.addEventListener('change', function () {
+        const deptVal = deptSel.value;
+        document.querySelectorAll('.report-export-link').forEach(function (link) {
+            if (link.dataset.supportsDept !== '1') return;
+            const base = link.dataset.baseHref;
+            link.href = deptVal ? (base + '&department_id=' + encodeURIComponent(deptVal)) : base;
+        });
+    });
+}
+</script>
+{% endblock %}

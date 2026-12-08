@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Notices & Smart Analyzer{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <h4 class="fw-bold mb-0">Notices & AI-Powered Smart Notice Analyzer</h4>
+    <div class="text-muted small">Upload text, PDF, or DOCX notices. Extracted targeting and deadlines require Admin approval before distribution.</div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="scms-card">
+            <div class="card-header"><i class="bi bi-cpu me-2 text-primary"></i>Create & Analyze Notice</div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" class="row g-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Notice Title *</label>
+                        <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g., Placement Training Registration" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Notice Text</label>
+                        <textarea name="content" rows="4" class="form-control form-control-sm" placeholder="e.g., All 5th semester CSE students must register for placement training before 15 December."></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Or Upload Document (PDF / DOCX / TXT)</label>
+                        <input type="file" name="attachment" class="form-control form-control-sm" accept=".pdf,.docx,.txt">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Publish Date</label>
+                        <input type="date" name="publish_date" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Expiry Date (Optional)</label>
+                        <input type="date" name="expiry_date" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12 mt-2">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">
+                            <i class="bi bi-magic me-1"></i>Analyze Notice & Save Draft
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="scms-card">
+            <div class="card-header">Notice Queue & History</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead><tr><th>Title</th><th>Detected Audience</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% for n in notices %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ n.title }}</div>
+                                <div class="text-muted">{{ n.category }} | {{ n.publish_date.strftime('%d %b %Y') }}</div>
+                            </td>
+                            <td>
+                                {% if n.target_all %}All Users{% else %}
+                                    {{ n.target_department.code if n.target_department else 'All Depts' }}
+                                    {% if n.target_semester %} / Sem {{ n.target_semester.number }}{% endif %}
+                                    {% if n.target_section %} / Sec {{ n.target_section.name }}{% endif %}
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if n.priority == 'High Priority' %}bg-danger{% elif n.priority == 'Medium Priority' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                    {{ n.priority }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if n.status == 'published' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+                                    {{ n.status|capitalize }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if current_user.is_admin %}
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <a href="{{ url_for('notices.review_notice', notice_id=n.id) }}" class="btn btn-sm btn-outline-primary py-0">
+                                            {{ 'Review & Approve' if n.status == 'draft' else 'Edit' }}
+                                        </a>
+                                        {% if n.status == 'published' %}
+                                        <a href="{{ url_for('notices.distribution_details', notice_id=n.id) }}" class="btn btn-sm btn-outline-secondary py-0">Recipients</a>
+                                        <form method="post" action="{{ url_for('notices.archive_notice', notice_id=n.id) }}" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-warning py-0">Archive</button>
+                                        </form>
+                                        {% endif %}
+                                        <form method="post" action="{{ url_for('notices.delete_notice', notice_id=n.id) }}" class="d-inline" onsubmit="return confirm('Delete this notice?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
+                                        </form>
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted">{{ 'Approved' if n.status == 'published' else 'Awaiting Admin' }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">No notices submitted yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
