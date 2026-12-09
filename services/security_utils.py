@@ -53,12 +53,16 @@ def save_uploaded_file(file_storage, subfolder: str, allowed_extensions: set[str
     if not file_storage or not file_storage.filename or file_storage.filename.strip() == "":
         return None, None, None
 
-    original_name = secure_filename(file_storage.filename)
-    if not allowed_file(original_name, allowed_extensions):
+    raw_filename = file_storage.filename.strip()
+    if not allowed_file(raw_filename, allowed_extensions):
         allowed_str = ", ".join(sorted(allowed_extensions))
         raise ValueError(f"Unsupported file format. Allowed formats: {allowed_str}")
 
-    ext = original_name.rsplit(".", 1)[1].lower()
+    ext = raw_filename.rsplit(".", 1)[1].lower()
+    original_name = secure_filename(raw_filename)
+    if not original_name or "." not in original_name:
+        original_name = f"upload.{ext}"
+
     unique_name = f"{uuid.uuid4().hex}_{original_name}"
     target_dir = os.path.join(current_app.config["UPLOAD_FOLDER"], subfolder)
     os.makedirs(target_dir, exist_ok=True)
@@ -69,13 +73,14 @@ def save_uploaded_file(file_storage, subfolder: str, allowed_extensions: set[str
     return rel_path, original_name, ext
 
 
-def resolve_safe_upload_path(rel_path: str) -> str:
-    """Resolve a stored relative upload path safely within UPLOAD_FOLDER."""
+def resolve_safe_upload_path(rel_path: str, expected_subfolder: str = None) -> str:
+    """Resolve a stored relative upload path safely within UPLOAD_FOLDER (and optional subfolder)."""
     if not rel_path:
         abort(404)
     upload_root = os.path.abspath(current_app.config["UPLOAD_FOLDER"])
+    base_root = os.path.abspath(os.path.join(upload_root, expected_subfolder)) if expected_subfolder else upload_root
     candidate = os.path.abspath(os.path.join(upload_root, rel_path))
-    if not candidate.startswith(upload_root + os.sep) or not os.path.isfile(candidate):
+    if not candidate.startswith(base_root + os.sep) or not os.path.isfile(candidate):
         abort(404)
     return candidate
 

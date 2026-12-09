@@ -68,28 +68,43 @@ def extract_text_from_file(file_path: str) -> str:
         with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
             return f.read().strip()
     if ext == ".pdf":
-        reader = PdfReader(file_path)
-        pages = [page.extract_text() or "" for page in reader.pages]
-        return "\n".join(pages).strip()
+        try:
+            reader = PdfReader(file_path)
+            pages = [page.extract_text() or "" for page in reader.pages]
+            return "\n".join(pages).strip()
+        except Exception as exc:
+            raise ValueError(f"Could not extract text from PDF document: {exc}") from exc
     if ext == ".docx":
-        doc = DocxDocument(file_path)
-        parts = [p.text for p in doc.paragraphs if p.text.strip()]
-        for table in doc.tables:
-            for row in table.rows:
-                row_text = " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
-                if row_text:
-                    parts.append(row_text)
-        return "\n".join(parts).strip()
+        try:
+            doc = DocxDocument(file_path)
+            parts = [p.text for p in doc.paragraphs if p.text.strip()]
+            for table in doc.tables:
+                for row in table.rows:
+                    row_text = " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
+                    if row_text:
+                        parts.append(row_text)
+            return "\n".join(parts).strip()
+        except Exception as exc:
+            raise ValueError(f"Could not extract text from DOCX document: {exc}") from exc
     raise ValueError(f"Unsupported document format: {ext}")
+
+
+AMBIGUOUS_SHORT_CODES = {"it", "me", "ce", "ee", "ec", "cs", "is", "in", "at", "or", "to", "be", "as"}
 
 
 def _detect_department(text: str, departments: list[Department]) -> tuple[Optional[Department], str]:
     """Match against configured DB departments without hardcoding college-specific names."""
     lowered = text.lower()
     for dept in departments:
-        code_pattern = rf"\b{re.escape(dept.code.lower())}\b"
-        if re.search(code_pattern, lowered):
-            return dept, f"Matched department code '{dept.code}'"
+        code = dept.code.strip()
+        code_low = code.lower()
+        if len(code) <= 2 or code_low in AMBIGUOUS_SHORT_CODES:
+            # Match short or stopword-like codes (e.g., ME, IT, CE) case-sensitively
+            if re.search(rf"\b{re.escape(code)}\b", text):
+                return dept, f"Matched department code '{dept.code}'"
+        else:
+            if re.search(rf"\b{re.escape(code_low)}\b", lowered):
+                return dept, f"Matched department code '{dept.code}'"
         if dept.name.lower() in lowered:
             return dept, f"Matched department name '{dept.name}'"
     if re.search(r"\ball\s+(departments|branches|students)\b", lowered):

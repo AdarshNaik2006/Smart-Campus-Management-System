@@ -48,3 +48,34 @@ def test_faculty_cannot_access_unassigned_subject_attendance_or_marks(client):
         follow_redirects=True,
     )
     assert b"not authorized" in resp.data
+
+
+def test_mid_session_deactivation_and_logo_traversal_and_open_redirect(client):
+    import os
+    from database.db import db
+    from database.models import User
+
+    # Open redirect backslash check
+    redir_resp = client.post(
+        "/login?next=/\\evil.com",
+        data={"email": "student2@test.edu", "password": "StudentPass123!"},
+        follow_redirects=False,
+    )
+    assert redir_resp.status_code == 302
+    assert "evil.com" not in redir_resp.location
+
+    # Mid-session deactivation blocks @login_required-only routes too
+    stud2 = User.query.filter_by(email="student2@test.edu").first()
+    stud2.is_active = False
+    db.session.commit()
+    blocked_resp = client.get("/notifications/", follow_redirects=False)
+    assert blocked_resp.status_code == 302
+    assert "/login" in blocked_resp.location
+
+    # Path traversal out of logos/ subfolder into submissions/ must return 404
+    sub_dir = os.path.join(client.application.config["UPLOAD_FOLDER"], "submissions")
+    os.makedirs(sub_dir, exist_ok=True)
+    secret_file = os.path.join(sub_dir, "secret.pdf")
+    with open(secret_file, "wb") as f:
+        f.write(b"%PDF-1.4 secret")
+    assert client.get("/branding/logo/../submissions/secret.pdf").status_code == 404

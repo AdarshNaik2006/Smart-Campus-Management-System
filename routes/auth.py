@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 from flask import Blueprint, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
@@ -53,8 +54,16 @@ def login():
         db.session.commit()
 
         next_page = request.args.get("next")
-        if next_page and next_page.startswith("/") and not next_page.startswith("//"):
-            return redirect(next_page)
+        if next_page:
+            parsed_next = urlparse(next_page)
+            if (
+                next_page.startswith("/")
+                and not next_page.startswith("//")
+                and not next_page.startswith("/\\")
+                and not parsed_next.netloc
+                and not parsed_next.scheme
+            ):
+                return redirect(next_page)
         return redirect(_dashboard_url_for_user(user))
 
     return render_template("auth/login.html")
@@ -98,5 +107,5 @@ def change_password():
 
 @auth_bp.route("/branding/logo/<path:filename>")
 def serve_logo(filename):
-    path = resolve_safe_upload_path(f"logos/{filename}")
+    path = resolve_safe_upload_path(f"logos/{filename}", expected_subfolder="logos")
     return send_file(path)

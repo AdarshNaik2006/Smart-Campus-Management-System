@@ -60,8 +60,8 @@ def student_complaints():
         description = request.form.get("description", "").strip()
         file_obj = request.files.get("attachment")
 
-        if not category or not subject_title or not description:
-            flash("Category, title, and description are required.", "danger")
+        if not category or category not in COMPLAINT_CATEGORIES or not subject_title or not description:
+            flash("Valid category, title, and description are required.", "danger")
             return redirect(url_for("complaints.student_complaints"))
 
         file_path = None

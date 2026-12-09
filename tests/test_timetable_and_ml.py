@@ -92,6 +92,26 @@ def test_timetable_csv_import_validation_and_change_request(client):
     assert b"Imported 1 valid timetable row(s)." in xlsx_resp.data
     assert Timetable.query.filter_by(day_of_week="Wednesday", start_time="14:00", classroom="Lab 1").first() is not None
 
+    # Overlapping schedule conflict rejected cleanly
+    from database.models import FacultyProfile
+    fac1 = FacultyProfile.query.filter_by(employee_id="FAC001").first()
+    conflict_resp = client.post(
+        "/timetable/admin/save",
+        data={
+            "department_id": cse.id,
+            "semester_id": sem5.id,
+            "section_id": sec_a.id,
+            "subject_id": cs501.id,
+            "faculty_id": fac1.id,
+            "day_of_week": "Wednesday",
+            "start_time": "14:30",
+            "end_time": "15:30",
+            "classroom": "Lab 2",
+        },
+        follow_redirects=True,
+    )
+    assert b"Schedule conflict" in conflict_resp.data
+
     # Academic Calendar add & delete
     client.post(
         "/timetable/calendar/add",

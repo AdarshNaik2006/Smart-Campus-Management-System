@@ -1,6 +1,6 @@
 import os
-from flask import Flask, render_template
-from flask_login import current_user
+from flask import Flask, flash, redirect, render_template, request, url_for
+from flask_login import current_user, logout_user
 
 from config import Config
 from database.db import csrf, db, login_manager
@@ -23,6 +23,14 @@ def create_app(config_class=Config) -> Flask:
             return db.session.get(User, int(user_id))
         except (TypeError, ValueError):
             return None
+
+    @app.before_request
+    def enforce_active_session():
+        if current_user.is_authenticated and not current_user.is_active:
+            if request.endpoint not in {"auth.login", "auth.logout", "auth.serve_logo", "static"}:
+                logout_user()
+                flash("Your account has been deactivated. Please contact the Administrator.", "danger")
+                return redirect(url_for("auth.login"))
 
     # Register Modular Blueprints
     from routes.auth import auth_bp

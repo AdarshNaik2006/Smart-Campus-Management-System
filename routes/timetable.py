@@ -29,12 +29,15 @@ WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 TIME_RE = re.compile(r"^([01]?\d|2[0-3]):[0-5]\d$")
 
 
+def _time_to_minutes(t_str: str) -> int:
+    h, m = map(int, t_str.split(":"))
+    return h * 60 + m
+
+
 def _validate_time_slot(start_t: str, end_t: str) -> bool:
     if not TIME_RE.match(start_t) or not TIME_RE.match(end_t):
         return False
-    sh, sm = map(int, start_t.split(":"))
-    eh, em = map(int, end_t.split(":"))
-    return (sh * 60 + sm) < (eh * 60 + em)
+    return _time_to_minutes(start_t) < _time_to_minutes(end_t)
 
 
 @timetable_bp.route("/", methods=["GET"])
@@ -131,6 +134,25 @@ def save_entry():
     if not _validate_time_slot(start_time, end_time):
         flash("Invalid time slot. Use HH:MM (24-hour) and ensure end time is after start time.", "danger")
         return redirect(url_for("timetable.view_timetable"))
+
+    new_s = _time_to_minutes(start_time)
+    new_e = _time_to_minutes(end_time)
+    same_day_slots = Timetable.query.filter_by(day_of_week=day_of_week).all()
+    for slot in same_day_slots:
+        if entry_id and slot.id == entry_id:
+            continue
+        ex_s = _time_to_minutes(slot.start_time)
+        ex_e = _time_to_minutes(slot.end_time)
+        if new_s < ex_e and ex_s < new_e:
+            if slot.department_id == dept_id and slot.semester_id == sem_id and slot.section_id == sec_id:
+                flash(f"Schedule conflict: This class already has {slot.subject.code} at {slot.start_time}-{slot.end_time} on {day_of_week}.", "danger")
+                return redirect(url_for("timetable.view_timetable"))
+            if slot.faculty_id == fac_id:
+                flash(f"Schedule conflict: Selected faculty is already scheduled for {slot.subject.code} at {slot.start_time}-{slot.end_time} on {day_of_week}.", "danger")
+                return redirect(url_for("timetable.view_timetable"))
+            if slot.classroom.strip().lower() == classroom.lower():
+                flash(f"Schedule conflict: Classroom '{classroom}' is already booked at {slot.start_time}-{slot.end_time} on {day_of_week}.", "danger")
+                return redirect(url_for("timetable.view_timetable"))
 
     if entry_id:
         entry = db.session.get(Timetable, entry_id)

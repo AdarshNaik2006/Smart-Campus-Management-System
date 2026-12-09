@@ -62,3 +62,11 @@ def test_complete_complaint_workflow(client):
     # Student received complaint notifications
     notifs = Notification.query.filter_by(user_id=comp.student.user_id, category="complaint").all()
     assert len(notifs) >= 2
+
+    # Invalid complaint category rejected
+    bad_cat = client.post(
+        "/complaints/student",
+        data={"category": "InvalidCat", "subject_title": "Test", "description": "Desc"},
+        follow_redirects=True,
+    )
+    assert b"Valid category, title, and description are required" in bad_cat.data

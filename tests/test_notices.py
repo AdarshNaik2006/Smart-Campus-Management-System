@@ -32,6 +32,47 @@ def test_smart_notice_analyzer_does_not_invent_missing_fields(app):
         assert result["target_all"] is True
 
 
+def test_smart_notice_analyzer_short_dept_code_stopwords_and_corrupt_pdf(client, app):
+    from database.db import db
+    from database.models import Department
+
+    with app.app_context():
+        me = Department(code="ME", name="Mechanical Engineering")
+        it = Department(code="IT", name="Information Technology")
+        db.session.add_all([me, it])
+        db.session.commit()
+
+        # Lowercase English words "me" and "it" must NOT falsely match ME or IT departments
+        res_general = analyze_notice_text(
+            title="Library Reminder",
+            content="Please inform me before submitting it to the library desk.",
+        )
+        assert res_general["detected_department"] is None
+
+        # Uppercase department code "ME" MUST match Mechanical Engineering
+        res_me = analyze_notice_text(
+            title="Workshop Notice",
+            content="All 3rd semester ME students must attend the CAD workshop.",
+        )
+        assert res_me["detected_department"] == "ME"
+        assert res_me["detected_semester"] == 3
+
+    # Corrupted PDF upload must flash a friendly error rather than crashing 500
+    login_as(client, "admin@test.edu", "AdminPass123!")
+    bad_pdf = client.post(
+        "/notices/manage",
+        data={
+            "title": "Corrupt PDF Test",
+            "content": "",
+            "attachment": (io.BytesIO(b"not a valid pdf"), "broken.pdf"),
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert bad_pdf.status_code == 200
+    assert b"Could not extract text from PDF" in bad_pdf.data
+
+
 def test_notice_safety_rule_and_department_distribution_via_docx(client):
     # Create an in-memory DOCX notice
     doc = DocxDocument()

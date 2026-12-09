@@ -2,9 +2,34 @@ document.addEventListener("DOMContentLoaded", function () {
     const toggleBtn = document.getElementById("sidebarToggle");
     const sidebar = document.getElementById("appSidebar");
     if (toggleBtn && sidebar) {
-        toggleBtn.addEventListener("click", function () {
+        toggleBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
             sidebar.classList.toggle("open");
         });
+        document.addEventListener("click", function (e) {
+            if (sidebar.classList.contains("open") && !sidebar.contains(e.target) && e.target !== toggleBtn) {
+                sidebar.classList.remove("open");
+            }
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && sidebar.classList.contains("open")) {
+                sidebar.classList.remove("open");
+            }
+        });
+    }
+
+    // Study Materials type toggle clarity
+    const matTypeSelect = document.getElementById("matTypeSelect");
+    if (matTypeSelect) {
+        const fileInput = document.querySelector('input[name="material_file"]');
+        const urlInput = document.querySelector('input[name="external_url"]');
+        const syncMaterialInputs = function () {
+            const isLink = matTypeSelect.value === "link";
+            if (fileInput) fileInput.disabled = isLink;
+            if (urlInput) urlInput.disabled = !isLink;
+        };
+        matTypeSelect.addEventListener("change", syncMaterialInputs);
+        syncMaterialInputs();
     }
 
     // Attendance Method 2: Mark all Present helper
