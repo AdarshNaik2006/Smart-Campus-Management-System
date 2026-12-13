@@ -5,7 +5,7 @@
     <div>
         <h4 class="fw-bold mb-0">Welcome, {{ current_user.full_name }}</h4>
         <div class="text-muted small">
-            {{ profile.roll_number }} | {{ profile.department.code }} — {{ profile.semester.name }} (Section {{ profile.section.name }})
+            {{ profile.roll_number }} | {{ profile.department.code if profile.department else 'Dept N/A' }} — {{ profile.semester.name if profile.semester else 'Semester N/A' }} (Section {{ profile.section.name if profile.section else 'N/A' }})
         </div>
     </div>
     <a href="{{ url_for('complaints.student_complaints') }}" class="btn btn-outline-primary btn-sm">
@@ -37,8 +37,8 @@
     </div>
     <div class="col-sm-6 col-xl-3">
         <div class="stat-card">
-            <div class="stat-label">Overall Marks</div>
-            <div class="stat-value">{{ marks_summary.overall_percentage }}%</div>
+            <div class="stat-label">Overall Marks / VTU SGPA</div>
+            <div class="stat-value">{{ marks_summary.overall_percentage }}% {% if current_sgpa is not none %}<span class="fs-6 {% if current_sgpa_provisional %}text-warning-emphasis{% else %}text-primary{% endif %}">({{ 'Provisional ' if current_sgpa_provisional else '' }}{{ '%.2f'|format(current_sgpa) }})</span>{% elif current_sgpa_unavailable %}<span class="fs-6 text-muted">(SGPA N/A)</span>{% endif %}</div>
             <div class="text-muted small">{{ marks_summary.total_obtained }} / {{ marks_summary.total_max }} scored</div>
         </div>
     </div>

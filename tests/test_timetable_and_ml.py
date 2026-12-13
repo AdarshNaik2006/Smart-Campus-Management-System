@@ -183,42 +183,191 @@ def test_marks_validation_rule_based_alerts_and_reports(client):
     assert "spreadsheetml" in xlsx_rep.mimetype
 
 
-def test_ml_experiments_five_models_pipeline_smoke(tmp_path):
-    # Create a small synthetic dataset matching UCI schema to verify ML code pipeline
-    # (Never presented as real UCI accuracy results)
-    n = 40
-    df = pd.DataFrame({
-        "school": ["GP" if i % 2 == 0 else "MS" for i in range(n)],
-        "sex": ["F" if i % 3 == 0 else "M" for i in range(n)],
-        "age": [15 + (i % 4) for i in range(n)],
-        "studytime": [1 + (i % 4) for i in range(n)],
-        "failures": [i % 3 for i in range(n)],
-        "absences": [i % 10 for i in range(n)],
-        "G1": [8 + (i % 10) for i in range(n)],
-        "G2": [9 + (i % 10) for i in range(n)],
-        "G3": [8 + (i % 11) for i in range(n)],
-    })
+def test_ml_experiments_pipeline_smoke(tmp_path):
+    """Verify the new Smart Campus SEE prediction ML workflow."""
+
+    from ml_experiments.preprocess import (
+        FEATURE_EXPERIMENTS,
+        prepare_features_and_target,
+    )
+
+    from ml_experiments.train_models import train_experiment
+    import os
+
+    # Create a synthetic dataset with 60 students
+    # and 5 subject records per student.
+    records = []
+
+    for student in range(60):
+
+        previous_cgpa = 5.0 + (student % 45) * 0.1
+        backlog_count = student % 4
+
+        for subject in range(5):
+
+            subject_number = (student + subject) % 8 + 1
+
+            attendance = (
+                60 + ((student * 7 + subject * 11) % 41)
+            )
+
+            ia1 = (student * 2 + subject * 3) % 26
+            ia2 = (student * 5 + subject * 7) % 26
+
+            iat = round((ia1 + ia2) / 2, 2)
+
+            cce = (student * 3 + subject * 5) % 26
+            total_cie = round(iat + cce, 2)
+
+            see = (
+                total_cie * 0.45
+                + previous_cgpa * 1.5
+                + attendance * 0.08
+                - backlog_count * 1.5
+                + subject * 0.4
+            )
+
+            actual_see = round(
+                max(0, min(50, see)), 2
+            )
+
+            records.append({
+                "Student_ID": f"STU{student + 1:03d}",
+                "Previous_CGPA": previous_cgpa,
+                "Backlog_Count": backlog_count,
+                "Subject_ID": f"SUB{subject_number:02d}",
+                "Subject_Credits": 1 + (subject_number % 4),
+                "Attendance_Percentage": attendance,
+                "IA_Test_1_Marks": ia1,
+                "IA_Test_2_Marks": ia2,
+                "IAT_Marks": iat,
+                "CCE_Marks": cce,
+                "Total_CIE_Marks": total_cie,
+                "Actual_SEE_Marks": actual_see,
+            })
+
+    df = pd.DataFrame(records)
+
     out_dir = str(tmp_path / "ml_out")
-    results = evaluate_models_for_dataframe(df, output_dir=out_dir)
 
-    assert set(results.keys()) == {"with_g1_g2", "without_g1_g2"}
-    for tag in ("with_g1_g2", "without_g1_g2"):
-        table = results[tag]["table"]
-        assert len(table) == 5
-        assert set(table["Model"]) == {
-            "Linear Regression",
-            "Decision Tree Regressor",
-            "Random Forest Regressor",
-            "Support Vector Regression",
-            "K-Nearest Neighbors Regressor",
-        }
-        assert set(["MAE", "RMSE", "R2"]).issubset(table.columns)
+    # Phase 1: Train seven models for each feature experiment.
+    total_models = 0
 
-    tc = generate_test_cases(df, include_g1_g2=False, n_samples=5, output_dir=out_dir)
-    assert len(tc) == 5
-    assert set(["Key_Features", "Actual_G3", "Predicted_G3", "Absolute_Error"]).issubset(tc.columns)
+    for feature_set in FEATURE_EXPERIMENTS:
 
-    predictor = AcademicPerformancePredictor(model_path=results["without_g1_g2"]["best_model_path"])
-    sample_feat = df.drop(columns=["G1", "G2", "G3"]).iloc[0].to_dict()
-    pred_val = predictor.predict_single(sample_feat)
-    assert 0.0 <= pred_val <= 20.0
+        trained, *_ = train_experiment(
+            df,
+            feature_set=feature_set,
+            output_dir=out_dir,
+        )
+
+        assert len(trained) == 7
+        total_models += len(trained)
+
+    assert total_models == 28
+
+    # Phase 2: Evaluate models using validation data
+    # and perform final testing using the selected model.
+    (
+        regression_table,
+        classification_table,
+        final_test_table,
+    ) = evaluate_models_for_dataframe(
+        df,
+        output_dir=out_dir,
+    )
+
+    assert len(regression_table) == 28
+    assert len(classification_table) == 28
+    assert len(final_test_table) == 1
+
+    assert {"MAE", "RMSE", "R2"}.issubset(
+        regression_table.columns
+    )
+
+    assert {"Accuracy", "Precision", "Recall", "F1_Score"}.issubset(
+        classification_table.columns
+    )
+
+    assert {"Experiment", "Model", "MAE", "RMSE", "R2"}.issubset(
+        final_test_table.columns
+    )
+
+    # Verify all expected model files were generated.
+    model_files = [
+        name for name in os.listdir(out_dir)
+        if name.endswith(".joblib")
+        and name.startswith("experiment_")
+    ]
+
+    assert len(model_files) == 28
+
+    # Verify validation confusion matrices.
+    validation_matrices = [
+        name for name in os.listdir(out_dir)
+        if name.startswith("validation_confusion_matrix_")
+        and name.endswith(".csv")
+    ]
+
+    assert len(validation_matrices) == 28
+
+    # Verify final evaluation artifacts.
+    required_files = [
+        "best_model_overall.joblib",
+        "validation_regression_comparison.csv",
+        "validation_classification_metrics.csv",
+        "final_test_metrics.csv",
+        "final_test_confusion_matrix.csv",
+        "final_test_predictions.csv",
+    ]
+
+    for filename in required_files:
+        assert os.path.isfile(
+            os.path.join(out_dir, filename)
+        )
+
+    # Generate five prediction test cases.
+    test_cases = generate_test_cases(
+        df,
+        n_samples=5,
+        output_dir=out_dir,
+    )
+
+    assert len(test_cases) == 5
+
+    assert {
+        "Actual_SEE_Marks",
+        "Predicted_SEE_Marks",
+        "Absolute_Error",
+    }.issubset(test_cases.columns)
+
+    # Test the predictor using an Experiment C model.
+    (
+        X_train,
+        X_val,
+        X_test,
+        y_train,
+        y_val,
+        y_test,
+        _,
+    ) = prepare_features_and_target(
+        df,
+        feature_set="C",
+    )
+
+    model_path = os.path.join(
+        out_dir,
+        "experiment_C__linear_regression_plus_random_forest.joblib",
+    )
+
+    predictor = AcademicPerformancePredictor(
+        model_path=model_path
+    )
+
+    sample_features = X_test.iloc[0].to_dict()
+
+    predicted_marks = predictor.predict_single(
+        sample_features
+    )
+
+    assert 0.0 <= predicted_marks <= 50.0

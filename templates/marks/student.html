@@ -33,7 +33,9 @@
                             <td><strong>{{ row.subject.code }}</strong> — {{ row.subject.name }}</td>
                             <td>{{ row.obtained }}</td>
                             <td>{{ row.max_marks }}</td>
-                            <td class="fw-bold {% if row.is_low %}text-danger{% else %}text-primary{% endif %}">{{ row.percentage }}%</td>
+                            <td class="fw-bold {% if row.is_low %}text-danger{% else %}text-primary{% endif %}">
+                                 {{ row.percentage ~ '%' if row.percentage is not none else '—' }}
+                                </td>
                         </tr>
                         {% else %}
                         <tr><td colspan="4" class="text-center text-muted py-3">No marks published yet.</td></tr>
@@ -42,6 +44,83 @@
                 </table>
             </div>
         </div>
+    </div>
+</div>
+
+<div class="scms-card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-mortarboard me-2 text-primary"></i>VTU 2022 Scheme Grade Card &amp; SGPA</span>
+        <span class="badge bg-light text-dark border">Attendance: &ge;{{ vtu_grade_card.normal_attendance_threshold|int }}% (75–84% condonable with approval)</span>
+    </div>
+    <div class="card-body">
+        {% if vtu_grade_card.semesters %}
+            {% for sem_card in vtu_grade_card.semesters %}
+            <div class="mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">{{ sem_card.semester.name if sem_card.semester else 'Semester' }}</h6>
+                    <div class="d-flex gap-2 align-items-center small">
+                        {% if sem_card.sgpa_summary.sgpa is none %}
+                            <span class="badge bg-secondary">SGPA: Unavailable (No eligible credits)</span>
+                        {% elif sem_card.sgpa_summary.is_provisional %}
+                            <span class="badge bg-warning text-dark">Provisional SGPA: {{ '%.2f'|format(sem_card.sgpa_summary.sgpa) }}</span>
+                        {% else %}
+                            <span class="badge bg-primary">SGPA: {{ '%.2f'|format(sem_card.sgpa_summary.sgpa) }}</span>
+                        {% endif %}
+                        <span class="text-muted">Registered Credits (SGPA): {{ sem_card.sgpa_summary.total_credits }}</span>
+                    </div>
+                </div>
+                {% if sem_card.sgpa_summary.is_provisional %}
+                <div class="alert alert-warning py-1 px-2 small mb-2">
+                    Provisional calculation: {{ sem_card.sgpa_summary.provisional_reasons|join('; ') }}.
+                </div>
+                {% endif %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0 small">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Course</th>
+                                <th>Scheme</th>
+                                <th>Credits</th>
+                                <th>CIE (/50)</th>
+                                <th>SEE (/50)</th>
+                                <th>Total</th>
+                                <th>%</th>
+                                <th>Grade</th>
+                                <th>GP</th>
+                                <th>Status / Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in sem_card.courses %}
+                            <tr>
+                                <td class="fw-semibold">{{ c.subject.code }}</td>
+                                <td>{{ c.subject.name }}</td>
+                                <td>{{ c.scheme_label }}</td>
+                                <td>{{ c.credits }}</td>
+                                <td>{{ c.total_cie if c.total_cie is not none else '—' }}</td>
+                                <td>{{ c.see_scaled if c.see_scaled is not none else ('N/A' if not c.subject.see_required else '—') }}</td>
+                                <td class="fw-semibold">{{ c.total_marks if c.total_marks is not none else '—' }}</td>
+                                <td>{{ c.percentage if c.percentage is not none else '—' }}</td>
+                                <td>
+                                    <span class="badge {% if c.letter_grade in ['F', 'DX', 'AB', 'NP'] %}bg-danger{% elif c.letter_grade in ['PP', 'AU', 'O', 'A+', 'A', 'B+', 'B', 'C', 'P'] %}bg-success{% else %}bg-secondary{% endif %}">
+                                        {{ c.letter_grade }}
+                                    </span>
+                                </td>
+                                <td>{{ c.grade_point if c.grade_point is not none else '—' }}</td>
+                                <td class="text-muted">
+                                    {% if c.reasons %}{{ c.reasons|join('; ') }}{% else %}Passed{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-muted small">No VTU 2022 tagged assessments recorded yet.</div>
+        {% endif %}
     </div>
 </div>
 
@@ -56,7 +135,9 @@
                     <td class="fw-semibold">{{ sp_row.semester.name }}</td>
                     <td>{{ sp_row.obtained }}</td>
                     <td>{{ sp_row.max_marks }}</td>
-                    <td class="fw-bold text-primary">{{ sp_row.percentage }}%</td>
+                    <td class="fw-bold text-primary">
+                         {{ sp_row.percentage ~ '%' if sp_row.percentage is not none else '—' }}
+                         </td>
                 </tr>
                 {% else %}
                 <tr><td colspan="4" class="text-center text-muted py-3">No semester progress data available yet.</td></tr>
@@ -77,8 +158,14 @@
                     <td>{{ rec.subject.code }} - {{ rec.subject.name }}</td>
                     <td class="fw-semibold">{{ rec.assessment.name }}</td>
                     <td>{{ rec.assessment.assessment_type.name }}</td>
-                    <td>{{ rec.mark.marks_obtained }} / {{ rec.assessment.max_marks }}</td>
-                    <td>{{ rec.percentage }}%</td>
+                    <td>
+                         {% if rec.is_special_status %}
+                            <span class="badge bg-secondary">{{ rec.status_code }}</span>
+                         {% else %}
+                             {{ rec.mark.marks_obtained }} / {{ rec.assessment.max_marks }}
+                         {% endif %}
+                    </td>
+                    <td>{{ rec.percentage ~ '%' if rec.percentage is not none else '—' }}</td>
                     <td>{{ rec.mark.remarks or '—' }}</td>
                 </tr>
                 {% else %}
