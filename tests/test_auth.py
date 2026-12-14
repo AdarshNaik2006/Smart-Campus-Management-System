@@ -22,6 +22,46 @@ def test_role_logins_and_logout(client):
     assert b"signed out securely" in resp_out.data
 
 
+def test_logged_out_root_and_admin_login_entry(client):
+    root = client.get("/", follow_redirects=True)
+    assert root.status_code == 200
+    assert b'name="email"' in root.data
+    assert b'name="password"' in root.data
+    assert b'href="/admin/login"' in root.data
+
+    admin_login = client.get("/admin/login")
+    assert admin_login.status_code == 200
+    assert b"Admin Login" in admin_login.data
+    assert b'name="email"' in admin_login.data
+    assert b'name="password"' in admin_login.data
+    assert b'data-password-toggle="password"' in admin_login.data
+    assert b'action="/admin/login"' in admin_login.data
+
+    admin = client.post(
+        "/admin/login",
+        data={"email": "admin@test.edu", "password": "AdminPass123!"},
+        follow_redirects=True,
+    )
+    assert admin.status_code == 200
+    assert b"Admin Dashboard" in admin.data
+
+
+def test_admin_login_switches_non_admin_session_and_rejects_non_admin_role(client):
+    login_as(client, "student1@test.edu", "StudentPass123!")
+
+    admin_login = client.get("/admin/login")
+    assert admin_login.status_code == 200
+    assert b"Admin Login" in admin_login.data
+    assert b"You have been signed out" in admin_login.data
+
+    rejected = client.post(
+        "/admin/login",
+        data={"email": "student1@test.edu", "password": "StudentPass123!"},
+    )
+    assert rejected.status_code == 403
+    assert b"This sign-in is for Administrator accounts" in rejected.data
+
+
 def test_invalid_login_and_no_self_registration(client):
     resp = client.post("/login", data={"email": "admin@test.edu", "password": "wrongpassword"})
     assert resp.status_code == 401

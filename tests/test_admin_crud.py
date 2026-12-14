@@ -1,3 +1,4 @@
+from database.db import db
 from database.models import Department, FacultyProfile, FacultySubjectAssignment, InstitutionSettings, Section, Semester, StudentProfile, Subject, User
 from tests.conftest import login_as
 
@@ -168,3 +169,32 @@ def test_admin_user_and_academic_management_workflows(client):
     resp_del_fsa = client.post(f"/admin/academics/assign-faculty/{fsa.id}/delete", follow_redirects=True)
     assert resp_del_fsa.status_code == 200
     assert FacultySubjectAssignment.query.filter_by(id=fsa.id).first() is None
+
+
+def test_user_management_explains_when_no_active_departments(client):
+    login_as(client, "admin@test.edu", "AdminPass123!")
+    for department in Department.query.all():
+        department.is_active = False
+    db.session.commit()
+
+    response = client.get("/admin/users")
+
+    assert response.status_code == 200
+    assert b"No active departments are configured" in response.data
+    assert b'href="/admin/academics"' in response.data
+    assert b'data-bs-target="#addStudentModal" disabled' in response.data
+    assert b'data-bs-target="#addFacultyModal" disabled' in response.data
+
+
+def test_user_management_department_filter_lists_active_departments(client):
+    login_as(client, "admin@test.edu", "AdminPass123!")
+
+    response = client.get("/admin/users")
+
+    assert response.status_code == 200
+    assert b'<select name="department_id"' in response.data
+    assert b">CSE</option>" in response.data
+    assert b">ADE</option>" in response.data
+    assert b">EC</option>" in response.data
+    assert b">EEE</option>" in response.data
+    assert b">CV</option>" in response.data

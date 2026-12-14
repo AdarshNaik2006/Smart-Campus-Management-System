@@ -29,7 +29,7 @@ def test_role_based_access_control(client):
 
 def test_faculty_cannot_access_unassigned_subject_attendance_or_marks(client):
     from database.models import Department, Section, Semester, Subject
-    ece = Department.query.filter_by(code="ECE").first()
+    ec = Department.query.filter_by(code="EC").first()
     sem3 = Semester.query.filter_by(number=3).first()
     sec_b = Section.query.filter_by(name="B").first()
     ec301 = Subject.query.filter_by(code="EC301").first()
@@ -38,7 +38,7 @@ def test_faculty_cannot_access_unassigned_subject_attendance_or_marks(client):
     resp = client.post(
         "/attendance/faculty",
         data={
-            "department_id": ece.id,
+            "department_id": ec.id,
             "semester_id": sem3.id,
             "section_id": sec_b.id,
             "subject_id": ec301.id,

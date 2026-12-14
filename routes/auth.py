@@ -27,10 +27,17 @@ def index():
     return redirect(url_for("auth.login"))
 
 
+@auth_bp.route("/admin/login", methods=["GET", "POST"], endpoint="admin_login")
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
+    is_admin_login = request.endpoint == "auth.admin_login"
+
     if current_user.is_authenticated:
-        return redirect(_dashboard_url_for_user(current_user))
+        if is_admin_login and not current_user.is_admin:
+            logout_user()
+            flash("You have been signed out. Sign in with an Administrator account.", "info")
+        else:
+            return redirect(_dashboard_url_for_user(current_user))
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -44,6 +51,10 @@ def login():
         if not user or not user.check_password(password):
             flash("Invalid email or password.", "danger")
             return render_template("auth/login.html"), 401
+
+        if is_admin_login and not user.is_admin:
+            flash("This sign-in is for Administrator accounts. Use campus sign-in for other roles.", "danger")
+            return render_template("auth/login.html"), 403
 
         if not user.is_active:
             flash("Your account is deactivated. Please contact the Administrator.", "danger")

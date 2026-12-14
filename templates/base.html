@@ -142,16 +142,22 @@
             <div class="text-secondary text-truncate small">{{ current_user.email }}</div>
         </div>
     </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
     <div class="main-area">
         <header class="topbar">
             <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-outline-secondary btn-sm d-lg-none" id="sidebarToggle" type="button" aria-label="Toggle Menu">
+                <button class="btn btn-light border btn-sm d-lg-none" id="sidebarToggle" type="button"
+                        aria-label="Open navigation menu" aria-controls="appSidebar" aria-expanded="false">
                     <i class="bi bi-list fs-5"></i>
                 </button>
-                <div>
-                    <div class="fw-semibold text-dark">{{ institution.institution_name if institution else 'Smart Campus Management System' }}</div>
-                    <div class="text-muted small d-none d-sm-block">{{ institution.institution_tagline if institution else 'Academic & Campus Operations Portal' }}</div>
+                <button class="btn btn-light border btn-sm d-none d-lg-inline-flex" id="sidebarCollapseToggle" type="button"
+                        aria-label="Collapse navigation" aria-controls="appSidebar" aria-expanded="true">
+                    <i class="bi bi-layout-sidebar-inset"></i>
+                </button>
+                <div class="topbar-brand">
+                    <div class="fw-semibold text-dark text-truncate">{{ institution.institution_name if institution else 'Smart Campus Management System' }}</div>
+                    <div class="text-muted small d-none d-sm-block text-truncate">{{ institution.institution_tagline if institution else 'Academic & Campus Operations Portal' }}</div>
                 </div>
             </div>
 
@@ -164,12 +170,23 @@
                         </span>
                     {% endif %}
                 </a>
-                <a href="{{ url_for('auth.change_password') }}" class="btn btn-light border btn-sm d-none d-md-inline-flex align-items-center gap-1">
-                    <i class="bi bi-key"></i><span>Password</span>
-                </a>
-                <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1">
-                    <i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline">Logout</span>
-                </a>
+                <div class="dropdown">
+                    <button class="btn btn-light border btn-sm d-inline-flex align-items-center gap-2" type="button"
+                            id="accountMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="account-avatar" aria-hidden="true">{{ current_user.full_name[:1]|upper }}</span>
+                        <span class="d-none d-sm-inline text-truncate account-name">{{ current_user.full_name }}</span>
+                        <i class="bi bi-chevron-down small"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="accountMenuButton">
+                        <li><span class="dropdown-item-text small text-muted text-truncate account-email">{{ current_user.email }}</span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% if not current_user.is_admin %}
+                        <li><a class="dropdown-item" href="{{ url_for('auth.admin_login') }}"><i class="bi bi-shield-lock me-2"></i>Switch to Admin sign-in</a></li>
+                        {% endif %}
+                        <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key me-2"></i>Change password</a></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Log out</a></li>
+                    </ul>
+                </div>
             </div>
         </header>
 

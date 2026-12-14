@@ -37,10 +37,8 @@ def app():
         seed_reference_data()
 
         # Seed test departments, academic year, subjects, and users
-        cse = Department(code="CSE", name="Computer Science and Engineering")
-        ece = Department(code="ECE", name="Electronics and Communication Engineering")
-        db.session.add_all([cse, ece])
-        db.session.flush()
+        cse = Department.query.filter_by(code="CSE").first()
+        ec = Department.query.filter_by(code="EC").first()
 
         ay = AcademicYear(name="2026-2027", start_date=date(2026, 8, 1), end_date=date(2027, 5, 31), is_current=True)
         db.session.add(ay)
@@ -52,8 +50,8 @@ def app():
         sec_b = Section.query.filter_by(name="B").first()
 
         subj_cse = Subject(code="CS501", name="Software Engineering", department_id=cse.id, semester_id=sem5.id, credits=4)
-        subj_ece = Subject(code="EC301", name="Signals and Systems", department_id=ece.id, semester_id=sem3.id, credits=4)
-        db.session.add_all([subj_cse, subj_ece])
+        subj_ec = Subject(code="EC301", name="Signals and Systems", department_id=ec.id, semester_id=sem3.id, credits=4)
+        db.session.add_all([subj_cse, subj_ec])
         db.session.flush()
 
         admin_role = Role.query.filter_by(name="admin").first()
@@ -77,7 +75,7 @@ def app():
 
         fac_prof = FacultyProfile(user_id=fac_user.id, employee_id="FAC001", department_id=cse.id, designation="Associate Professor")
         stud1_prof = StudentProfile(user_id=stud1_user.id, roll_number="CSE001", department_id=cse.id, semester_id=sem5.id, section_id=sec_a.id, academic_year_id=ay.id)
-        stud2_prof = StudentProfile(user_id=stud2_user.id, roll_number="ECE001", department_id=ece.id, semester_id=sem3.id, section_id=sec_b.id, academic_year_id=ay.id)
+        stud2_prof = StudentProfile(user_id=stud2_user.id, roll_number="EC001", department_id=ec.id, semester_id=sem3.id, section_id=sec_b.id, academic_year_id=ay.id)
         db.session.add_all([fac_prof, stud1_prof, stud2_prof])
         db.session.flush()
 

@@ -6,25 +6,32 @@
         <h4 class="fw-bold mb-0">User Management</h4>
         <div class="text-muted small">Provision and manage Student and Faculty accounts</div>
     </div>
-    <div class="d-flex gap-2">
-        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+    <div class="d-flex flex-wrap gap-2 user-management-actions">
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addStudentModal" {% if not departments %}disabled{% endif %}>
             <i class="bi bi-person-plus me-1"></i>Add Student
         </button>
-        <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addFacultyModal">
+        <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addFacultyModal" {% if not departments %}disabled{% endif %}>
             <i class="bi bi-person-badge me-1"></i>Add Faculty
         </button>
     </div>
 </div>
 
+{% if not departments %}
+<div class="alert alert-warning" role="alert">
+    No active departments are configured, so student and faculty accounts cannot be assigned yet.
+    <a href="{{ url_for('admin.academics') }}" class="alert-link">Add a department in Academic Configuration</a>.
+</div>
+{% endif %}
+
 <!-- Search & Filter -->
 <div class="scms-card mb-3">
     <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
-            <div class="col-md-3">
+        <form method="get" class="user-filter-grid">
+            <div class="user-filter-search">
                 <label class="form-label small fw-semibold">Search Name or Email</label>
                 <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Search...">
             </div>
-            <div class="col-md-2">
+            <div>
                 <label class="form-label small fw-semibold">Role</label>
                 <select name="role" class="form-select form-select-sm">
                     <option value="">All Roles</option>
@@ -33,7 +40,7 @@
                     <option value="admin" {% if filters.role == 'admin' %}selected{% endif %}>Admin</option>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div>
                 <label class="form-label small fw-semibold">Department</label>
                 <select name="department_id" class="form-select form-select-sm">
                     <option value="">All Departments</option>
@@ -42,7 +49,7 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-2">
+            <div>
                 <label class="form-label small fw-semibold">Semester</label>
                 <select name="semester_id" class="form-select form-select-sm">
                     <option value="">All Semesters</option>
@@ -51,7 +58,7 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-1">
+            <div>
                 <label class="form-label small fw-semibold">Section</label>
                 <select name="section_id" class="form-select form-select-sm">
                     <option value="">All</option>
@@ -60,9 +67,9 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-2 d-flex gap-1">
-                <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
-                <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            <div class="d-flex gap-2 user-filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm flex-fill">Filter</button>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary btn-sm flex-fill">Reset</a>
             </div>
         </form>
     </div>
@@ -70,33 +77,33 @@
 
 <!-- Users Table -->
 <div class="scms-card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+    <div class="table-responsive table-scroll">
+        <table class="table table-hover align-middle mb-0 user-table">
             <thead>
                 <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>ID / Academic Details</th>
-                    <th>Status</th>
-                    <th class="text-end">Actions</th>
+                    <th class="user-col-name">Name</th>
+                    <th class="user-col-email">Email</th>
+                    <th class="user-col-role">Role</th>
+                    <th class="user-col-academic">ID / Academic Details</th>
+                    <th class="user-col-status">Status</th>
+                    <th class="user-col-actions text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for u in users %}
                 <tr>
                     <td class="fw-semibold">{{ u.full_name }}</td>
-                    <td class="small text-muted">{{ u.email }}</td>
+                    <td class="small text-muted user-col-email">{{ u.email }}</td>
                     <td>
                         <span class="badge badge-role {% if u.is_admin %}bg-dark{% elif u.is_faculty %}bg-info text-dark{% else %}bg-primary{% endif %}">
                             {{ u.role_name|capitalize }}
                         </span>
                     </td>
-                    <td class="small">
+                    <td class="small user-academic-details">
                         {% if u.student_profile %}
-                            <strong>{{ u.student_profile.roll_number }}</strong> | {{ u.student_profile.department.code }} | Sem {{ u.student_profile.semester.number }} - Sec {{ u.student_profile.section.name }}
+                            <strong class="tabular-nums">{{ u.student_profile.roll_number }}</strong> | {{ u.student_profile.department.code }} | Sem {{ u.student_profile.semester.number }} - Sec {{ u.student_profile.section.name }}
                         {% elif u.faculty_profile %}
-                            <strong>{{ u.faculty_profile.employee_id }}</strong> | {{ u.faculty_profile.department.code }} | {{ u.faculty_profile.designation }}
+                            <strong class="tabular-nums">{{ u.faculty_profile.employee_id }}</strong> | {{ u.faculty_profile.department.code }} | {{ u.faculty_profile.designation }}
                         {% else %}
                             Campus Administrator
                         {% endif %}
@@ -109,7 +116,7 @@
                         {% endif %}
                     </td>
                     <td class="text-end">
-                        <div class="d-inline-flex gap-1">
+                        <div class="user-actions">
                             <a href="{{ url_for('admin.edit_user', user_id=u.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
                             {% if u.id != current_user.id %}
                             <form method="post" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}">
@@ -127,7 +134,15 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="6" class="text-center text-muted py-4">No users match the selected criteria.</td></tr>
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i class="bi bi-people" aria-hidden="true"></i>
+                            <strong>No matching users</strong>
+                            <span class="small">Adjust the filters or add a student or faculty account.</span>
+                        </div>
+                    </td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>

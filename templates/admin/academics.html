@@ -12,11 +12,15 @@
         <div class="scms-card h-100">
             <div class="card-header">Departments</div>
             <div class="card-body">
-                <form method="post" action="{{ url_for('admin.add_department') }}" class="row g-2 mb-3">
+                <form method="post" action="{{ url_for('admin.add_department') }}" class="academic-department-form mb-3">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="col-4"><input type="text" name="code" class="form-control form-control-sm" placeholder="Code (e.g. CSE)" required></div>
-                    <div class="col-5"><input type="text" name="name" class="form-control form-control-sm" placeholder="Department Name" required></div>
-                    <div class="col-3"><button class="btn btn-primary btn-sm w-100" type="submit">Add</button></div>
+                    <label class="academic-field">Department code
+                        <input type="text" name="code" class="form-control form-control-sm" placeholder="e.g. CSE" required>
+                    </label>
+                    <label class="academic-field academic-department-name">Department name
+                        <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Computer Science" required>
+                    </label>
+                    <button class="btn btn-primary btn-sm academic-form-submit" type="submit">Add department</button>
                 </form>
                 <ul class="list-group list-group-flush small">
                     {% for d in departments %}
@@ -35,14 +39,23 @@
         <div class="scms-card mb-3">
             <div class="card-header">Academic Years</div>
             <div class="card-body">
-                <form method="post" action="{{ url_for('admin.add_academic_year') }}" class="row g-2 mb-2">
+                <form method="post" action="{{ url_for('admin.add_academic_year') }}" class="academic-year-form mb-3">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="col-3"><input type="text" name="name" class="form-control form-control-sm" placeholder="2026-2027" required></div>
-                    <div class="col-3"><input type="date" name="start_date" class="form-control form-control-sm" required></div>
-                    <div class="col-3"><input type="date" name="end_date" class="form-control form-control-sm" required></div>
-                    <div class="col-3 d-flex gap-1 align-items-center">
-                        <input type="checkbox" name="is_current" value="1" class="form-check-input" title="Current">
-                        <button class="btn btn-primary btn-sm w-100" type="submit">Add</button>
+                    <label class="academic-field">Academic year
+                        <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. 2026-2027" required>
+                    </label>
+                    <label class="academic-field">Start date
+                        <input type="date" name="start_date" class="form-control form-control-sm" required>
+                    </label>
+                    <label class="academic-field">End date
+                        <input type="date" name="end_date" class="form-control form-control-sm" required>
+                    </label>
+                    <div class="academic-year-actions">
+                        <label class="academic-checkbox">
+                            <input type="checkbox" name="is_current" value="1" class="form-check-input">
+                            Current academic year
+                        </label>
+                        <button class="btn btn-primary btn-sm academic-form-submit" type="submit">Add year</button>
                     </div>
                 </form>
                 <div class="d-flex flex-wrap gap-2">
@@ -65,7 +78,7 @@
             <div class="card-header">Semesters & Sections</div>
             <div class="card-body row g-2">
                 <div class="col-md-6">
-                    <form method="post" action="{{ url_for('admin.add_semester') }}" class="d-flex gap-1 mb-2">
+                    <form method="post" action="{{ url_for('admin.add_semester') }}" class="academic-inline-form d-flex gap-1 mb-2">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="number" name="number" min="1" max="12" class="form-control form-control-sm" placeholder="#" style="max-width: 65px;" required>
                         <input type="text" name="name" class="form-control form-control-sm" placeholder="Semester Name" required>
@@ -76,7 +89,7 @@
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <form method="post" action="{{ url_for('admin.add_section') }}" class="d-flex gap-1 mb-2">
+                    <form method="post" action="{{ url_for('admin.add_section') }}" class="academic-inline-form d-flex gap-1 mb-2">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="text" name="name" class="form-control form-control-sm" placeholder="Section (e.g. D)" required>
                         <button class="btn btn-primary btn-sm" type="submit">Add</button>
@@ -96,8 +109,8 @@
             <div class="card-body">
                 <form method="post" action="{{ url_for('admin.add_course') }}" class="row g-2 mb-3">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="col-4"><input type="text" name="code" class="form-control form-control-sm" placeholder="B.E." required></div>
-                    <div class="col-8"><input type="text" name="name" class="form-control form-control-sm" placeholder="Bachelor of Engineering" required></div>
+                    <div class="col-12 col-sm-4"><input type="text" name="code" class="form-control form-control-sm" placeholder="B.E." required></div>
+                    <div class="col-12 col-sm-8"><input type="text" name="name" class="form-control form-control-sm" placeholder="Bachelor of Engineering" required></div>
                     <div class="col-6">
                         <select name="department_id" class="form-select form-select-sm">
                             <option value="">All / General</option>

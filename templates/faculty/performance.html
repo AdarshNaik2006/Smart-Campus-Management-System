@@ -26,7 +26,7 @@
 </div>
 
 <div class="scms-card">
-    <div class="table-responsive">
+    <div class="table-responsive table-scroll">
         <table class="table table-hover align-middle mb-0 small">
             <thead>
                 <tr>
@@ -42,23 +42,31 @@
             <tbody>
                 {% for r in student_rows %}
                 <tr>
-                    <td class="fw-semibold">{{ r.student.roll_number }}</td>
+                    <td class="fw-semibold tabular-nums">{{ r.student.roll_number }}</td>
                     <td>{{ r.student.user.full_name }}</td>
-                    <td>{{ r.subject_att }}%</td>
-                    <td>{{ r.overall_att }}%</td>
-                    <td>{{ r.subject_marks }}%</td>
-                    <td>{{ r.overall_marks }}%</td>
+                    <td class="tabular-nums">{{ r.subject_att }}%</td>
+                    <td class="tabular-nums">{{ r.overall_att }}%</td>
+                    <td class="tabular-nums">{{ r.subject_marks }}%</td>
+                    <td class="tabular-nums">{{ r.overall_marks }}%</td>
                     <td>
                         {% if r.support.needs_support %}
-                            <span class="badge bg-warning text-dark">Rule-Based Alert</span>
+                            <span class="badge tier-badge tier-at-risk">Rule-Based Alert</span>
                             <div class="text-muted mt-1">{{ r.support.reasons|join(' | ') }}</div>
                         {% else %}
-                            <span class="badge bg-success-subtle text-success">On Track</span>
+                            <span class="badge tier-badge tier-good">On Track</span>
                         {% endif %}
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="7" class="text-center text-muted py-4">No students found in this class.</td></tr>
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <i class="bi bi-mortarboard" aria-hidden="true"></i>
+                            <strong>No students in this class yet</strong>
+                            <span class="small">Student performance will appear when enrollments are available.</span>
+                        </div>
+                    </td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -78,8 +86,8 @@ if (pctx && typeof Chart !== 'undefined') {
         data: {
             labels: {{ chart_labels|tojson }},
             datasets: [
-                { label: 'Attendance %', data: {{ chart_attendance|tojson }}, backgroundColor: '#2563eb' },
-                { label: 'Marks %', data: {{ chart_marks|tojson }}, backgroundColor: '#0f2444' }
+                { label: 'Attendance %', data: {{ chart_attendance|tojson }}, backgroundColor: '#0891b2' },
+                { label: 'Marks %', data: {{ chart_marks|tojson }}, backgroundColor: '#f97316' }
             ]
         },
         options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }

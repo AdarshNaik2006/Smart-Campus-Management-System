@@ -128,7 +128,7 @@ def test_notice_safety_rule_and_department_distribution_via_docx(client):
     assert b"approved and distributed" in approve_resp.data
     client.get("/logout", follow_redirects=True)
 
-    # CSE student sees the notice; ECE student does NOT
+    # CSE student sees the notice; EC student does NOT
     login_as(client, "student1@test.edu", "StudentPass123!")
     assert b"Placement Drive Registration" in client.get("/notices/feed").data
     client.get("/logout", follow_redirects=True)

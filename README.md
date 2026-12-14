@@ -146,6 +146,7 @@ DB_BACKEND=sqlite
 python -m database.init_db --create-admin
 ```
 *(This reads `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` from `.env` or prompts interactively if omitted.)*
+The initial reference data includes CSE, ADE, EC, EEE, and CV departments for the User Management department filter.
 
 ### 5. Run the Application
 ```bash

@@ -72,7 +72,7 @@
                     <span class="badge bg-light text-dark border">{{ c.start_time }} - {{ c.end_time }}</span>
                 </div>
                 {% else %}
-                <div class="p-3 text-muted small">No classes scheduled for {{ weekday_name }}.</div>
+                <div class="empty-state small"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>No classes scheduled for {{ weekday_name }}.</span></div>
                 {% endfor %}
             </div>
         </div>
@@ -91,7 +91,7 @@
                     </span>
                 </div>
                 {% else %}
-                <div class="p-3 text-muted small">All assignments submitted.</div>
+                <div class="empty-state small"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>All assignments submitted.</span></div>
                 {% endfor %}
             </div>
         </div>
@@ -117,7 +117,7 @@
                     </div>
                 </div>
                 {% else %}
-                <div class="p-3 text-muted small">No active notices for your class.</div>
+                <div class="empty-state small"><i class="bi bi-megaphone" aria-hidden="true"></i><span>No active notices for your class.</span></div>
                 {% endfor %}
             </div>
         </div>

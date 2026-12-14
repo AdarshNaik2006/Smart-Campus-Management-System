@@ -1,3 +1,4 @@
+
 """Database initialization and secure initial Admin setup script.
 
 Usage:
@@ -45,7 +46,7 @@ def create_init_app() -> Flask:
 
 
 def seed_reference_data() -> None:
-    """Create essential roles, default institution settings, semesters, sections, and assessment types."""
+    """Create essential roles, default institution settings, and academic reference data."""
     roles = [
         ("admin", "System Administrator with full campus management privileges"),
         ("faculty", "Teaching staff managing classes, attendance, marks, materials, and assignments"),
@@ -54,6 +55,17 @@ def seed_reference_data() -> None:
     for name, desc in roles:
         if not Role.query.filter_by(name=name).first():
             db.session.add(Role(name=name, description=desc))
+
+    departments = [
+        ("CSE", "Computer Science and Engineering"),
+        ("ADE", "Artificial Intelligence and Data Engineering"),
+        ("EC", "Electronics and Communication Engineering"),
+        ("EEE", "Electrical and Electronics Engineering"),
+        ("CV", "Civil Engineering"),
+    ]
+    for code, name in departments:
+        if not Department.query.filter_by(code=code).first():
+            db.session.add(Department(code=code, name=name))
 
     if not InstitutionSettings.query.first():
         db.session.add(

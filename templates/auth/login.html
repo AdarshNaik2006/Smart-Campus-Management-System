@@ -1,38 +1,121 @@
 {% extends "base.html" %}
-{% block title %}Sign In | {{ institution.institution_name if institution else 'Smart Campus Management System' }}{% endblock %}
+{% block title %}{{ 'Admin Login' if request.endpoint == 'auth.admin_login' else 'Sign In' }} | {{ institution.institution_name if institution else 'Smart Campus Management System' }}{% endblock %}
 {% block auth_content %}
 <div class="auth-page">
-    <div class="auth-card">
-        <div class="text-center mb-4">
-            {% if institution and institution.logo_path %}
-                <img src="{{ url_for('auth.serve_logo', filename=institution.logo_path) }}" alt="Institution Logo" style="height: 52px;" class="mb-2">
-            {% else %}
-                <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary text-white mb-2" style="width: 52px; height: 52px; font-size: 1.5rem;">
-                    <i class="bi bi-mortarboard-fill"></i>
+    {% set is_admin_login = request.endpoint == 'auth.admin_login' %}
+    {% set login_endpoint = 'auth.admin_login' if is_admin_login else 'auth.login' %}
+    <div class="auth-layout">
+        <section class="auth-card" aria-labelledby="loginTitle">
+            <div class="auth-brand-panel">
+                <div class="auth-card-brand">
+                    <div class="auth-emblem">
+                        {% if institution and institution.logo_path %}
+                            <img src="{{ url_for('auth.serve_logo', filename=institution.logo_path) }}" alt="" class="auth-emblem-image">
+                        {% else %}
+                            <i class="bi bi-mortarboard-fill" aria-hidden="true"></i>
+                        {% endif %}
+                    </div>
+                    <div class="auth-brand-copy">
+                        <div class="auth-brand-eyebrow">SMART CAMPUS PORTAL</div>
+                        <div class="auth-brand-name">{{ institution.institution_name if institution else 'Smart Campus Management System' }}</div>
+                        <div class="auth-brand-tagline">{{ institution.institution_tagline if institution else 'Unified Academic & Campus Operations Portal' }}</div>
+                    </div>
                 </div>
-            {% endif %}
-            <h4 class="fw-bold mb-1">{{ institution.institution_name if institution else 'Smart Campus Management System' }}</h4>
-            <p class="text-muted small mb-0">{{ institution.institution_tagline if institution else 'Unified Academic & Campus Operations Portal' }}</p>
-        </div>
 
-        <form method="post" action="{{ url_for('auth.login') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="mb-3">
-                <label for="email" class="form-label fw-semibold small">Email Address</label>
-                <input type="email" class="form-control" id="email" name="email" placeholder="user@campus.edu" required autofocus>
-            </div>
-            <div class="mb-3">
-                <label for="password" class="form-label fw-semibold small">Password</label>
-                <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required>
-            </div>
-            <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
-                <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
-            </button>
-        </form>
+                <div class="auth-brand-message">
+                    <div class="auth-brand-eyebrow">ONE CAMPUS, CONNECTED</div>
+                    <h2>Academic life, in focus.</h2>
+                    <p>Access campus accounts, academic records, attendance, and updates in one secure place.</p>
+                </div>
 
-        <div class="mt-4 pt-3 border-top text-center text-muted small">
-            <i class="bi bi-shield-lock me-1"></i> Accounts are provisioned exclusively by the Campus Administrator.
-        </div>
+                <div class="auth-brand-highlights" aria-label="Portal features">
+                    <div><i class="bi bi-journal-check" aria-hidden="true"></i><span>Academic records</span></div>
+                    <div><i class="bi bi-calendar2-check" aria-hidden="true"></i><span>Attendance</span></div>
+                    <div><i class="bi bi-megaphone" aria-hidden="true"></i><span>Campus updates</span></div>
+                </div>
+            </div>
+
+            <div class="auth-form-panel">
+                <nav class="auth-mode-switch" aria-label="Choose sign-in type">
+                    <a href="{{ url_for('auth.admin_login') }}" class="auth-mode-link {% if is_admin_login %}active{% endif %}"
+                       {% if is_admin_login %}aria-current="page"{% endif %}>
+                        <i class="bi bi-shield-lock" aria-hidden="true"></i><span>Admin</span>
+                    </a>
+                    {% if is_admin_login %}
+                        <a href="{{ url_for('auth.login') }}#faculty" class="auth-mode-link">
+                            <i class="bi bi-person-badge" aria-hidden="true"></i><span>Faculty</span>
+                        </a>
+                        <a href="{{ url_for('auth.login') }}#student" class="auth-mode-link">
+                            <i class="bi bi-mortarboard" aria-hidden="true"></i><span>Student</span>
+                        </a>
+                    {% else %}
+                        <button type="button" class="auth-mode-link" data-login-mode="faculty" aria-pressed="false">
+                            <i class="bi bi-person-badge" aria-hidden="true"></i><span>Faculty</span>
+                        </button>
+                        <button type="button" class="auth-mode-link active" data-login-mode="student" aria-pressed="true">
+                            <i class="bi bi-mortarboard" aria-hidden="true"></i><span>Student</span>
+                        </button>
+                    {% endif %}
+                </nav>
+
+                <div class="auth-form-heading">
+                    <div class="auth-form-eyebrow">WELCOME BACK</div>
+                    <h1 id="loginTitle">{{ 'Admin Login' if is_admin_login else 'Sign in to your campus portal' }}</h1>
+                    <p data-login-helper aria-live="polite">
+                        {% if is_admin_login %}
+                            Administrator access. Use your admin-issued email and password.
+                        {% else %}
+                            Student access. Use your registered student email and password.
+                        {% endif %}
+                    </p>
+                </div>
+
+                <form method="post" action="{{ url_for(login_endpoint) }}" aria-labelledby="loginTitle" data-login-form>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="email" class="form-label fw-semibold small">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" placeholder="user@campus.edu" autocomplete="username" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label fw-semibold small">Password</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+                            <button class="btn btn-outline-secondary password-visibility-toggle" type="button"
+                                    data-password-toggle="password" aria-label="Show password" aria-pressed="false">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2" data-login-submit>
+                        <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>{{ 'Admin Sign In' if is_admin_login else 'Sign In' }}
+                    </button>
+                </form>
+
+                {% if not is_admin_login %}
+                    <div class="auth-recovery">
+                        <button type="button" class="auth-recovery-trigger" data-password-recovery-toggle
+                                aria-expanded="false" aria-controls="passwordRecoveryPanel">
+                            Forgot password?
+                        </button>
+                        <div class="auth-recovery-panel" id="passwordRecoveryPanel" role="region" aria-label="Password reset guidance" aria-live="polite" hidden>
+                            <span class="auth-recovery-icon" aria-hidden="true"><i class="bi bi-life-preserver"></i></span>
+                            <div class="auth-recovery-copy">
+                                <strong>Password reset guidance</strong>
+                                <p>Student and Faculty password resets are managed by the Campus Administrator. Contact them using your registered campus email; this portal does not send reset links.</p>
+                            </div>
+                            <button type="button" class="auth-recovery-close" data-password-recovery-close aria-label="Close password reset guidance">
+                                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="auth-security-note auth-security-note-light">
+                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                    <span>Accounts are provisioned by the Campus Administrator.</span>
+                </div>
+            </div>
+        </section>
     </div>
 </div>
 {% endblock %}

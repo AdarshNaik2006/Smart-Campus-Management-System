@@ -77,7 +77,7 @@ def test_assignment_creation_submission_deadline_and_evaluation(client):
     assert sub is not None
     client.get("/logout", follow_redirects=True)
 
-    # Other student (ECE) cannot download CSE student's submission -> 403
+    # Other student (EC) cannot download CSE student's submission -> 403
     login_as(client, "student2@test.edu", "StudentPass123!")
     assert client.get(f"/assignments/download/submission/{sub.id}").status_code == 403
     client.get("/logout", follow_redirects=True)
@@ -129,7 +129,7 @@ def test_study_material_upload_and_department_access(client):
     assert client.get(f"/materials/download/{mat.id}").status_code == 200
     client.get("/logout", follow_redirects=True)
 
-    # ECE student cannot download CSE material -> 403
+    # EC student cannot download CSE material -> 403
     login_as(client, "student2@test.edu", "StudentPass123!")
     assert client.get(f"/materials/download/{mat.id}").status_code == 403
     client.get("/logout", follow_redirects=True)

@@ -157,11 +157,11 @@ def test_marks_validation_rule_based_alerts_and_reports(client):
     assert sup["rule_label"] == "Rule-Based Academic Alert"
 
     # Analytics page renders cleanly and restricts faculty to own department
-    ece = Department.query.filter_by(code="ECE").first()
-    analytics_resp = client.get(f"/analytics/?department_id={ece.id}")
+    ec = Department.query.filter_by(code="EC").first()
+    analytics_resp = client.get(f"/analytics/?department_id={ec.id}")
     assert analytics_resp.status_code == 200
     assert b"Rule-Based Academic Alerts" in analytics_resp.data
-    assert b"ECE001" not in analytics_resp.data
+    assert b"EC001" not in analytics_resp.data
     client.get("/logout", follow_redirects=True)
 
     # Student marks page shows Semester Progress

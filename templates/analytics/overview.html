@@ -71,8 +71,8 @@ if (dCtx && typeof Chart !== 'undefined') {
         data: {
             labels: {{ dept_labels|tojson }},
             datasets: [
-                { label: 'Avg Attendance %', data: {{ dept_avg_att|tojson }}, backgroundColor: '#2563eb' },
-                { label: 'Avg Marks %', data: {{ dept_avg_marks|tojson }}, backgroundColor: '#0f2444' }
+                { label: 'Avg Attendance %', data: {{ dept_avg_att|tojson }}, backgroundColor: '#0891b2' },
+                { label: 'Avg Marks %', data: {{ dept_avg_marks|tojson }}, backgroundColor: '#f97316' }
             ]
         },
         options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
@@ -84,7 +84,7 @@ if (sCtx && typeof Chart !== 'undefined') {
         type: 'bar',
         data: {
             labels: {{ subj_labels|tojson }},
-            datasets: [{ label: 'Avg Marks %', data: {{ subj_avg_marks|tojson }}, backgroundColor: '#2563eb' }]
+            datasets: [{ label: 'Avg Marks %', data: {{ subj_avg_marks|tojson }}, backgroundColor: '#7c3aed' }]
         },
         options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
     });
