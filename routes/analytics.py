@@ -44,10 +44,12 @@ def overview():
             dept_stats[dcode] = {"att": [], "marks": []}
         if att["overall"]["conducted"] > 0:
             dept_stats[dcode]["att"].append(att["overall"]["percentage"])
-        if marks["total_max"] > 0:
+        if marks["total_max"] > 0 and marks["overall_percentage"] is not None:
             dept_stats[dcode]["marks"].append(marks["overall_percentage"])
 
         for sm in marks["subjects"]:
+            if sm["percentage"] is None:
+                continue
             scode = sm["subject"].code
             subject_perf.setdefault(scode, []).append(sm["percentage"])
 
@@ -65,10 +67,12 @@ def overview():
     ]
 
     subj_labels = sorted(subject_perf.keys())
-    subj_avg_marks = [
-        round(sum(subject_perf[k]) / len(subject_perf[k]), 2) if subject_perf[k] else 0.0
-        for k in subj_labels
-    ]
+    subj_avg_marks = []
+    for k in subj_labels:
+        numeric_scores = [v for v in subject_perf[k] if v is not None]
+        subj_avg_marks.append(
+            round(sum(numeric_scores) / len(numeric_scores), 2) if numeric_scores else 0.0
+        )
 
     return render_template(
         "analytics/overview.html",

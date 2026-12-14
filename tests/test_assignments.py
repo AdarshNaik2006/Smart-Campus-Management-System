@@ -1,6 +1,8 @@
 import io
+import os
 from datetime import datetime, timedelta, timezone
-from database.models import Assignment, AssignmentSubmission, StudyMaterial, Subject
+import pytest
+from database.models import Assignment, AssignmentSubmission, Notification, StudyMaterial, Subject
 from tests.conftest import login_as
 
 
@@ -163,3 +165,175 @@ def test_study_material_upload_and_department_access(client):
     )
     assert b"Study material updated" in good_edit.data
     assert StudyMaterial.query.filter_by(id=link_mat.id).first().external_url == "https://example.org/lecture2"
+
+
+@pytest.mark.parametrize("bad_max", ["nan", "inf", "-inf", "0", "-5", "abc"])
+def test_assignment_creation_rejects_invalid_and_non_finite_max_marks(client, bad_max):
+    cs501 = Subject.query.filter_by(code="CS501").first()
+    login_as(client, "faculty@test.edu", "FacultyPass123!")
+    due_str = (datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
+
+    before_count = Assignment.query.count()
+    resp = client.post(
+        "/assignments/faculty",
+        data={
+            "title": f"Bad Max {bad_max}",
+            "subject_id": cs501.id,
+            "due_date": due_str,
+            "max_marks": bad_max,
+            "description": "Validation check.",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert Assignment.query.filter_by(title=f"Bad Max {bad_max}").first() is None
+    assert Assignment.query.count() == before_count
+
+
+def test_assignment_evaluation_boundaries_and_non_finite_rejection(client):
+    cs501 = Subject.query.filter_by(code="CS501").first()
+    login_as(client, "faculty@test.edu", "FacultyPass123!")
+    due_str = (datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
+
+    # Normal creation with fractional positive boundary max_marks = 0.5 and standard 20
+    resp_small = client.post(
+        "/assignments/faculty",
+        data={
+            "title": "Boundary Small Max",
+            "subject_id": cs501.id,
+            "due_date": due_str,
+            "max_marks": "0.5",
+            "description": "Minimum positive fractional max marks.",
+        },
+        follow_redirects=True,
+    )
+    assert b"Assignment created" in resp_small.data
+    assert Assignment.query.filter_by(title="Boundary Small Max").first().max_marks == 0.5
+
+    client.post(
+        "/assignments/faculty",
+        data={
+            "title": "Boundary Eval Test",
+            "subject_id": cs501.id,
+            "due_date": due_str,
+            "max_marks": "20",
+            "description": "Eval validation.",
+        },
+        follow_redirects=True,
+    )
+    assign = Assignment.query.filter_by(title="Boundary Eval Test").first()
+    client.get("/logout", follow_redirects=True)
+
+    login_as(client, "student1@test.edu", "StudentPass123!")
+    client.post(
+        "/assignments/student",
+        data={"assignment_id": assign.id, "submission_text": "Submitted work"},
+        follow_redirects=True,
+    )
+    client.get("/logout", follow_redirects=True)
+    sub = AssignmentSubmission.query.filter_by(assignment_id=assign.id).first()
+
+    login_as(client, "faculty@test.edu", "FacultyPass123!")
+    notif_before = Notification.query.filter_by(user_id=sub.student.user_id).count()
+
+    # Reject NaN, +inf, -inf, and out-of-range boundaries before touching submission/notifications
+    for bad_score in ("nan", "inf", "-inf", "-0.1", "20.1"):
+        resp = client.post(
+            f"/assignments/faculty/{assign.id}/submissions",
+            data={"submission_id": sub.id, "marks_awarded": bad_score, "feedback": "Should not save"},
+            follow_redirects=True,
+        )
+        assert resp.status_code == 200
+        refreshed = AssignmentSubmission.query.filter_by(id=sub.id).first()
+        assert refreshed.status == "submitted"
+        assert refreshed.marks_awarded is None
+        assert refreshed.feedback is None
+        assert Notification.query.filter_by(user_id=sub.student.user_id).count() == notif_before
+
+    # Accept exact 0 and exact max_marks boundaries
+    resp_zero = client.post(
+        f"/assignments/faculty/{assign.id}/submissions",
+        data={"submission_id": sub.id, "marks_awarded": "0", "feedback": "Zero boundary"},
+        follow_redirects=True,
+    )
+    assert b"Submission evaluated successfully" in resp_zero.data
+    assert AssignmentSubmission.query.filter_by(id=sub.id).first().marks_awarded == 0.0
+
+    resp_max = client.post(
+        f"/assignments/faculty/{assign.id}/submissions",
+        data={"submission_id": sub.id, "marks_awarded": "20", "feedback": "Full boundary"},
+        follow_redirects=True,
+    )
+    assert b"Submission evaluated successfully" in resp_max.data
+    refreshed_final = AssignmentSubmission.query.filter_by(id=sub.id).first()
+    assert refreshed_final.marks_awarded == 20.0
+    assert refreshed_final.feedback == "Full boundary"
+
+
+def test_evaluated_assignment_resubmission_rejected_before_saving_file(client, app):
+    cs501 = Subject.query.filter_by(code="CS501").first()
+    login_as(client, "faculty@test.edu", "FacultyPass123!")
+    due_str = (datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
+
+    client.post(
+        "/assignments/faculty",
+        data={
+            "title": "Evaluated Orphan File Check",
+            "subject_id": cs501.id,
+            "due_date": due_str,
+            "max_marks": "20",
+            "description": "Ensure rejected resubmission leaves no orphaned file.",
+        },
+        follow_redirects=True,
+    )
+    assign = Assignment.query.filter_by(title="Evaluated Orphan File Check").first()
+    client.get("/logout", follow_redirects=True)
+
+    # Initial submission + faculty evaluation
+    login_as(client, "student1@test.edu", "StudentPass123!")
+    client.post(
+        "/assignments/student",
+        data={
+            "assignment_id": assign.id,
+            "submission_text": "Initial answer",
+            "submission_file": (io.BytesIO(b"%PDF-1.4 initial"), "initial.pdf"),
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    client.get("/logout", follow_redirects=True)
+
+    sub = AssignmentSubmission.query.filter_by(assignment_id=assign.id).first()
+    orig_file_path = sub.file_path
+
+    login_as(client, "faculty@test.edu", "FacultyPass123!")
+    client.post(
+        f"/assignments/faculty/{assign.id}/submissions",
+        data={"submission_id": sub.id, "marks_awarded": "17", "feedback": "Evaluated"},
+        follow_redirects=True,
+    )
+    client.get("/logout", follow_redirects=True)
+
+    submissions_dir = os.path.join(app.config["UPLOAD_FOLDER"], "submissions")
+    files_before = set(os.listdir(submissions_dir))
+
+    # Student attempts resubmission with a valid PDF after evaluation -> must be rejected without saving file
+    login_as(client, "student1@test.edu", "StudentPass123!")
+    resp_resub = client.post(
+        "/assignments/student",
+        data={
+            "assignment_id": assign.id,
+            "submission_text": "Attempted overwrite",
+            "submission_file": (io.BytesIO(b"%PDF-1.4 rogue resubmission"), "should_not_persist.pdf"),
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert b"already been evaluated and cannot be resubmitted" in resp_resub.data
+
+    files_after = set(os.listdir(submissions_dir))
+    assert files_after == files_before
+    unchanged_sub = AssignmentSubmission.query.filter_by(id=sub.id).first()
+    assert unchanged_sub.file_path == orig_file_path
+    assert unchanged_sub.submission_text == "Initial answer"
+    assert unchanged_sub.marks_awarded == 17.0

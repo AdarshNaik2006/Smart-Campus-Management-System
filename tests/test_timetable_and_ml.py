@@ -7,12 +7,15 @@ from database.models import (
     AcademicCalendar,
     Assessment,
     Department,
+    FacultyProfile,
+    Role,
     Section,
     Semester,
     StudentProfile,
     Subject,
     Timetable,
     TimetableChangeRequest,
+    User,
 )
 from services.marks_service import evaluate_rule_based_student_support, save_assessment_marks
 from ml_experiments.evaluate_models import evaluate_models_for_dataframe
@@ -122,6 +125,186 @@ def test_timetable_csv_import_validation_and_change_request(client):
     assert ev is not None
     client.post(f"/timetable/calendar/{ev.id}/delete", follow_redirects=True)
     assert AcademicCalendar.query.filter_by(id=ev.id).first() is None
+
+
+def test_timetable_import_conflict_detection_csv_and_xlsx(client):
+    ece = Department.query.filter_by(code="ECE").first()
+    fac_role = Role.query.filter_by(name="faculty").first()
+
+    # Add second active faculty (FAC002) and ensure CSE/ECE subjects exist for isolated conflict checks
+    u2 = User(email="faculty2@test.edu", full_name="Prof. Ada", role_id=fac_role.id, is_active=True)
+    u2.set_password("FacultyPass123!")
+    db.session.add(u2)
+    db.session.flush()
+    fac2 = FacultyProfile(user_id=u2.id, employee_id="FAC002", department_id=ece.id)
+    db.session.add(fac2)
+    db.session.commit()
+
+    login_as(client, "admin@test.edu", "AdminPass123!")
+
+    # 1. Intra-CSV conflicts:
+    # - Row 2 (valid): CSE Sem 5 Sec A, CS501, FAC001, Monday 09:00-10:00, Room 401
+    # - Row 3 (valid back-to-back): CSE Sem 5 Sec A, CS501, FAC001, Monday 10:00-11:00, Room 401
+    # - Row 4 (class overlap with Row 2, different faculty & room): CSE Sem 5 Sec A, CS501, FAC002, Monday 09:30-10:30, Room 402
+    # - Row 5 (faculty overlap with Row 2, different class & room): ECE Sem 3 Sec B, EC301, FAC001, Monday 09:15-09:45, Room 403
+    # - Row 6 (room overlap with Row 2, different class & faculty, case-insensitive): ECE Sem 3 Sec B, EC301, FAC002, Monday 09:00-09:30, room 401
+    csv_intra = (
+        "department_code,semester,section,subject_code,faculty_employee_id,day_of_week,start_time,end_time,classroom\n"
+        "CSE,5,A,CS501,FAC001,Monday,09:00,10:00,Room 401\n"
+        "CSE,5,A,CS501,FAC001,Monday,10:00,11:00,Room 401\n"
+        "CSE,5,A,CS501,FAC002,Monday,09:30,10:30,Room 402\n"
+        "ECE,3,B,EC301,FAC001,Monday,09:15,09:45,Room 403\n"
+        "ECE,3,B,EC301,FAC002,Monday,09:00,09:30,room 401\n"
+    )
+    resp1 = client.post(
+        "/timetable/admin/import",
+        data={"timetable_file": (io.BytesIO(csv_intra.encode("utf-8")), "intra_conflicts.csv")},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert resp1.status_code == 200
+    assert b"Imported 2 valid timetable row(s)." in resp1.data
+    assert b"Row 4: Schedule conflict: This class already has CS501" in resp1.data
+    assert b"Row 5: Schedule conflict: Selected faculty is already scheduled for CS501" in resp1.data
+    assert b"Row 6: Schedule conflict: Classroom &#39;room 401&#39; is already booked" in resp1.data or b"Row 6: Schedule conflict: Classroom 'room 401' is already booked" in resp1.data
+    assert Timetable.query.filter_by(day_of_week="Monday").count() == 2
+
+    # 2. Conflicts against existing DB records (both CSV and XLSX)
+    csv_existing = (
+        "department_code,semester,section,subject_code,faculty_employee_id,day_of_week,start_time,end_time,classroom\n"
+        "CSE,5,A,CS501,FAC002,Monday,09:30,10:00,Room 404\n"
+        "ECE,3,B,EC301,FAC001,Monday,10:30,11:30,Room 405\n"
+        "ECE,3,B,EC301,FAC002,Monday,10:00,10:45,ROOM 401\n"
+        "ECE,3,B,EC301,FAC002,Monday,10:00,11:00,Room 406\n"
+    )
+    resp2 = client.post(
+        "/timetable/admin/import",
+        data={"timetable_file": (io.BytesIO(csv_existing.encode("utf-8")), "existing_conflicts.csv")},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert b"Imported 1 valid timetable row(s)." in resp2.data
+    assert b"Row 2: Schedule conflict: This class already has CS501" in resp2.data
+    assert b"Row 3: Schedule conflict: Selected faculty is already scheduled for CS501" in resp2.data
+    assert b"Row 4: Schedule conflict: Classroom &#39;ROOM 401&#39; is already booked" in resp2.data or b"Row 4: Schedule conflict: Classroom 'ROOM 401' is already booked" in resp2.data
+    assert Timetable.query.filter_by(day_of_week="Monday").count() == 3
+
+    # 3. XLSX import rejects conflicting slot without creating any row
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["department_code", "semester", "section", "subject_code", "faculty_employee_id", "day_of_week", "start_time", "end_time", "classroom"])
+    ws.append(["ECE", 3.0, "B", "EC301", "FAC002", "Monday", dt_time(10, 30), dt_time(11, 30), "Room 499"])
+    xlsx_buf = io.BytesIO()
+    wb.save(xlsx_buf)
+    xlsx_buf.seek(0)
+    resp3 = client.post(
+        "/timetable/admin/import",
+        data={"timetable_file": (xlsx_buf, "conflict.xlsx")},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert b"Imported 0 valid timetable row(s)" not in resp3.data
+    assert b"Row 2: Schedule conflict: This class already has EC301" in resp3.data
+    assert Timetable.query.filter_by(classroom="Room 499").first() is None
+
+
+def test_timetable_change_request_approval_rejects_conflicts_and_preserves_records(client):
+    cse = Department.query.filter_by(code="CSE").first()
+    ece = Department.query.filter_by(code="ECE").first()
+    sem5 = Semester.query.filter_by(number=5).first()
+    sem3 = Semester.query.filter_by(number=3).first()
+    sec_a = Section.query.filter_by(name="A").first()
+    sec_b = Section.query.filter_by(name="B").first()
+    cs501 = Subject.query.filter_by(code="CS501").first()
+    ec301 = Subject.query.filter_by(code="EC301").first()
+    fac1 = FacultyProfile.query.filter_by(employee_id="FAC001").first()
+    fac_role = Role.query.filter_by(name="faculty").first()
+
+    u2 = User(email="fac_cr2@test.edu", full_name="Prof. Turing", role_id=fac_role.id, is_active=True)
+    u2.set_password("FacultyPass123!")
+    db.session.add(u2)
+    db.session.flush()
+    fac2 = FacultyProfile(user_id=u2.id, employee_id="FAC002", department_id=ece.id)
+    db.session.add(fac2)
+    db.session.flush()
+
+    # Existing timetable slots:
+    # - tt_cse: CSE Sem 5 Sec A, CS501, FAC001, Thursday 09:00-10:00, Room 501
+    # - tt_ece: ECE Sem 3 Sec B, EC301, FAC002, Thursday 11:00-12:00, Room 502
+    tt_cse = Timetable(
+        department_id=cse.id, semester_id=sem5.id, section_id=sec_a.id,
+        subject_id=cs501.id, faculty_id=fac1.id,
+        day_of_week="Thursday", start_time="09:00", end_time="10:00", classroom="Room 501",
+    )
+    tt_ece = Timetable(
+        department_id=ece.id, semester_id=sem3.id, section_id=sec_b.id,
+        subject_id=ec301.id, faculty_id=fac2.id,
+        day_of_week="Thursday", start_time="11:00", end_time="12:00", classroom="Room 502",
+    )
+    db.session.add_all([tt_cse, tt_ece])
+    db.session.flush()
+
+    # Change requests that trigger each conflict type:
+    # 1) Class conflict: new slot (timetable_id=None) for CSE Sem 5 Sec A overlapping tt_cse (09:30-10:30)
+    req_class = TimetableChangeRequest(
+        timetable_id=None, faculty_id=fac2.id,
+        department_id=cse.id, semester_id=sem5.id, section_id=sec_a.id, subject_id=cs501.id,
+        proposed_day="Thursday", proposed_start_time="09:30", proposed_end_time="10:30",
+        proposed_classroom="Room 599", reason="Extra class", status="pending",
+    )
+    # 2) Faculty conflict: move tt_cse (FAC001) into Thursday 11:30-12:30 while another slot uses FAC001? Wait:
+    # Check Room conflict first: move tt_cse (FAC001) to Thursday 11:30-12:30 in Room 502 (occupied by tt_ece)
+    req_room = TimetableChangeRequest(
+        timetable_id=tt_cse.id, faculty_id=fac1.id,
+        department_id=cse.id, semester_id=sem5.id, section_id=sec_a.id, subject_id=cs501.id,
+        proposed_day="Thursday", proposed_start_time="11:30", proposed_end_time="12:30",
+        proposed_classroom="Room 502", reason="Move to Room 502", status="pending",
+    )
+    # 3) Faculty conflict: FAC002 (who has tt_ece Thursday 11:00-12:00) requests new CSE Sem 5 Sec A slot Thursday 11:00-12:00 in Room 503
+    req_fac = TimetableChangeRequest(
+        timetable_id=None, faculty_id=fac2.id,
+        department_id=cse.id, semester_id=sem5.id, section_id=sec_a.id, subject_id=cs501.id,
+        proposed_day="Thursday", proposed_start_time="11:00", proposed_end_time="12:00",
+        proposed_classroom="Room 503", reason="FAC002 overlap test", status="pending",
+    )
+    # 4) Valid self-update: move tt_cse from 09:00-10:00 to 09:30-10:30 (overlaps old self only -> ignore_entry_id allows)
+    req_self_ok = TimetableChangeRequest(
+        timetable_id=tt_cse.id, faculty_id=fac1.id,
+        department_id=cse.id, semester_id=sem5.id, section_id=sec_a.id, subject_id=cs501.id,
+        proposed_day="Thursday", proposed_start_time="09:30", proposed_end_time="10:30",
+        proposed_classroom="Room 501", reason="Shift by 30 mins", status="pending",
+    )
+    db.session.add_all([req_class, req_room, req_fac, req_self_ok])
+    db.session.commit()
+
+    login_as(client, "admin@test.edu", "AdminPass123!")
+
+    # Reject class conflict -> request remains pending, tt_cse unchanged, count stays 2
+    r1 = client.post(f"/timetable/admin/change-request/{req_class.id}/approve", data={"admin_remarks": "Try"}, follow_redirects=True)
+    assert b"Schedule conflict: This class already has CS501" in r1.data
+    assert db.session.get(TimetableChangeRequest, req_class.id).status == "pending"
+    assert db.session.get(TimetableChangeRequest, req_class.id).reviewed_by is None
+    assert Timetable.query.filter_by(day_of_week="Thursday").count() == 2
+
+    # Reject room conflict -> request remains pending, tt_cse remains 09:00-10:00 Room 501
+    r2 = client.post(f"/timetable/admin/change-request/{req_room.id}/approve", follow_redirects=True)
+    assert b"Schedule conflict: Classroom &#39;Room 502&#39; is already booked" in r2.data or b"Schedule conflict: Classroom 'Room 502' is already booked" in r2.data
+    assert db.session.get(TimetableChangeRequest, req_room.id).status == "pending"
+    assert db.session.get(Timetable, tt_cse.id).start_time == "09:00"
+    assert db.session.get(Timetable, tt_cse.id).classroom == "Room 501"
+
+    # Reject faculty conflict -> request remains pending, no new slot created
+    r3 = client.post(f"/timetable/admin/change-request/{req_fac.id}/approve", follow_redirects=True)
+    assert b"Schedule conflict: Selected faculty is already scheduled for EC301" in r3.data
+    assert db.session.get(TimetableChangeRequest, req_fac.id).status == "pending"
+    assert Timetable.query.filter_by(classroom="Room 503").first() is None
+
+    # Valid self-reschedule (ignore_entry_id=tt_cse.id) succeeds cleanly
+    r4 = client.post(f"/timetable/admin/change-request/{req_self_ok.id}/approve", follow_redirects=True)
+    assert b"Timetable change request approved and timetable updated." in r4.data
+    assert db.session.get(TimetableChangeRequest, req_self_ok.id).status == "approved"
+    assert db.session.get(Timetable, tt_cse.id).start_time == "09:30"
+    assert db.session.get(Timetable, tt_cse.id).end_time == "10:30"
 
 
 def test_marks_validation_rule_based_alerts_and_reports(client):

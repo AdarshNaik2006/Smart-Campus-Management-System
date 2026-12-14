@@ -40,6 +40,49 @@ def _validate_time_slot(start_t: str, end_t: str) -> bool:
     return _time_to_minutes(start_t) < _time_to_minutes(end_t)
 
 
+def _find_schedule_conflict(
+    existing_slots,
+    dept_id: int,
+    sem_id: int,
+    sec_id: int,
+    fac_id: int,
+    day_of_week: str,
+    start_time: str,
+    end_time: str,
+    classroom: str,
+    ignore_entry_id: int = None,
+    subject_codes_by_id: dict[int, str] = None,
+) -> str | None:
+    """Return a conflict message if the proposed slot overlaps an existing slot, else None."""
+    new_s = _time_to_minutes(start_time)
+    new_e = _time_to_minutes(end_time)
+    room_norm = classroom.strip().lower()
+
+    for slot in existing_slots:
+        if ignore_entry_id and getattr(slot, "id", None) == ignore_entry_id:
+            continue
+        if slot.day_of_week != day_of_week:
+            continue
+        ex_s = _time_to_minutes(slot.start_time)
+        ex_e = _time_to_minutes(slot.end_time)
+        if not (new_s < ex_e and ex_s < new_e):
+            continue
+
+        subj_code = (
+            slot.subject.code
+            if getattr(slot, "subject", None)
+            else (subject_codes_by_id or {}).get(slot.subject_id, f"Subject ID {slot.subject_id}")
+        )
+        if slot.department_id == dept_id and slot.semester_id == sem_id and slot.section_id == sec_id:
+            return f"Schedule conflict: This class already has {subj_code} at {slot.start_time}-{slot.end_time} on {day_of_week}."
+        if slot.faculty_id == fac_id:
+            return f"Schedule conflict: Selected faculty is already scheduled for {subj_code} at {slot.start_time}-{slot.end_time} on {day_of_week}."
+        if slot.classroom.strip().lower() == room_norm:
+            return f"Schedule conflict: Classroom '{classroom}' is already booked at {slot.start_time}-{slot.end_time} on {day_of_week}."
+
+    return None
+
+
 @timetable_bp.route("/", methods=["GET"])
 @login_required
 def view_timetable():
@@ -135,24 +178,22 @@ def save_entry():
         flash("Invalid time slot. Use HH:MM (24-hour) and ensure end time is after start time.", "danger")
         return redirect(url_for("timetable.view_timetable"))
 
-    new_s = _time_to_minutes(start_time)
-    new_e = _time_to_minutes(end_time)
     same_day_slots = Timetable.query.filter_by(day_of_week=day_of_week).all()
-    for slot in same_day_slots:
-        if entry_id and slot.id == entry_id:
-            continue
-        ex_s = _time_to_minutes(slot.start_time)
-        ex_e = _time_to_minutes(slot.end_time)
-        if new_s < ex_e and ex_s < new_e:
-            if slot.department_id == dept_id and slot.semester_id == sem_id and slot.section_id == sec_id:
-                flash(f"Schedule conflict: This class already has {slot.subject.code} at {slot.start_time}-{slot.end_time} on {day_of_week}.", "danger")
-                return redirect(url_for("timetable.view_timetable"))
-            if slot.faculty_id == fac_id:
-                flash(f"Schedule conflict: Selected faculty is already scheduled for {slot.subject.code} at {slot.start_time}-{slot.end_time} on {day_of_week}.", "danger")
-                return redirect(url_for("timetable.view_timetable"))
-            if slot.classroom.strip().lower() == classroom.lower():
-                flash(f"Schedule conflict: Classroom '{classroom}' is already booked at {slot.start_time}-{slot.end_time} on {day_of_week}.", "danger")
-                return redirect(url_for("timetable.view_timetable"))
+    conflict_msg = _find_schedule_conflict(
+        same_day_slots,
+        dept_id=dept_id,
+        sem_id=sem_id,
+        sec_id=sec_id,
+        fac_id=fac_id,
+        day_of_week=day_of_week,
+        start_time=start_time,
+        end_time=end_time,
+        classroom=classroom,
+        ignore_entry_id=entry_id,
+    )
+    if conflict_msg:
+        flash(conflict_msg, "danger")
+        return redirect(url_for("timetable.view_timetable"))
 
     if entry_id:
         entry = db.session.get(Timetable, entry_id)
@@ -274,6 +315,8 @@ def import_timetable():
     secs = {s.name.upper(): s for s in Section.query.all()}
     subjs = {s.code.upper(): s for s in Subject.query.all()}
     facs = {f.employee_id.upper(): f for f in FacultyProfile.query.all()}
+    subj_codes_by_id = {s.id: s.code for s in subjs.values()}
+    existing_slots = Timetable.query.all()
 
     errors = []
     valid_entries = []
@@ -306,6 +349,22 @@ def import_timetable():
             row_errs.append(f"Invalid time slot '{start_t}-{end_t}' (expected HH:MM with start < end)")
         if not classroom:
             row_errs.append("Missing classroom")
+
+        if not row_errs:
+            conflict_msg = _find_schedule_conflict(
+                existing_slots + valid_entries,
+                dept_id=depts[dept_code].id,
+                sem_id=sems[sem_str].id,
+                sec_id=secs[sec_name].id,
+                fac_id=facs[fac_emp].id,
+                day_of_week=day,
+                start_time=start_t,
+                end_time=end_t,
+                classroom=classroom,
+                subject_codes_by_id=subj_codes_by_id,
+            )
+            if conflict_msg:
+                row_errs.append(conflict_msg)
 
         if row_errs:
             errors.append(f"Row {row_num}: {'; '.join(row_errs)}")
@@ -416,11 +475,28 @@ def review_change_request(req_id, decision):
         return redirect(url_for("timetable.view_timetable"))
 
     remarks = request.form.get("admin_remarks", "").strip()
-    req.reviewed_by = current_user.id
-    req.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
-    req.admin_remarks = remarks or None
 
     if decision == "approve":
+        same_day_slots = Timetable.query.filter_by(day_of_week=req.proposed_day).all()
+        conflict_msg = _find_schedule_conflict(
+            same_day_slots,
+            dept_id=req.department_id,
+            sem_id=req.semester_id,
+            sec_id=req.section_id,
+            fac_id=req.faculty_id,
+            day_of_week=req.proposed_day,
+            start_time=req.proposed_start_time,
+            end_time=req.proposed_end_time,
+            classroom=req.proposed_classroom,
+            ignore_entry_id=req.timetable_id,
+        )
+        if conflict_msg:
+            flash(conflict_msg, "danger")
+            return redirect(url_for("timetable.view_timetable"))
+
+        req.reviewed_by = current_user.id
+        req.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        req.admin_remarks = remarks or None
         req.status = "approved"
         if req.timetable_id and req.timetable:
             tt = req.timetable
@@ -458,6 +534,9 @@ def review_change_request(req_id, decision):
         )
         flash("Timetable change request approved and timetable updated.", "success")
     else:
+        req.reviewed_by = current_user.id
+        req.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        req.admin_remarks = remarks or None
         req.status = "rejected"
         create_notification(
             user_id=req.faculty.user_id,

@@ -1,8 +1,8 @@
 """Database initialization and secure initial Admin setup script.
 
 Usage:
+    python -m database.init_db
     python -m database.init_db --create-admin
-    python -m database.init_db --seed-demo   (optional sample academic data for evaluation)
 """
 
 import argparse

@@ -1,3 +1,4 @@
+import math
 from datetime import datetime, timezone
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
@@ -33,13 +34,23 @@ def faculty_assignments():
         section_id = request.form.get("section_id", type=int)
         due_str = request.form.get("due_date", "").strip()
         allow_late = bool(request.form.get("allow_late"))
-        try:
-            max_marks = float(request.form.get("max_marks", 10.0))
-        except ValueError:
+        raw_max = request.form.get("max_marks", "").strip()
+        if raw_max == "":
             max_marks = 10.0
+        else:
+            try:
+                max_marks = float(raw_max)
+            except ValueError:
+                flash("Max marks must be a valid finite positive number.", "danger")
+                return redirect(url_for("assignments.faculty_assignments"))
 
-        if not all([title, description, subject_id, due_str]) or subject_id not in assigned_subject_ids or max_marks <= 0:
-            flash("Please fill all required assignment fields with positive max marks for your assigned subject.", "danger")
+        if (
+            not all([title, description, subject_id, due_str])
+            or subject_id not in assigned_subject_ids
+            or not math.isfinite(max_marks)
+            or max_marks <= 0
+        ):
+            flash("Please fill all required assignment fields with finite positive max marks for your assigned subject.", "danger")
             return redirect(url_for("assignments.faculty_assignments"))
 
         try:
@@ -156,9 +167,13 @@ def review_submissions(assignment_id):
             return redirect(url_for("assignments.review_submissions", assignment_id=assignment.id))
 
         try:
-            marks = float(request.form.get("marks_awarded", 0))
+            marks = float(request.form.get("marks_awarded", ""))
         except ValueError:
             flash("Marks must be a valid number.", "danger")
+            return redirect(url_for("assignments.review_submissions", assignment_id=assignment.id))
+
+        if not math.isfinite(marks):
+            flash("Marks must be a finite number.", "danger")
             return redirect(url_for("assignments.review_submissions", assignment_id=assignment.id))
 
         if marks < 0 or marks > assignment.max_marks:
@@ -222,6 +237,13 @@ def student_assignments():
             flash("Submission deadline has passed. Late submissions are not accepted for this assignment.", "danger")
             return redirect(url_for("assignments.student_assignments"))
 
+        existing = AssignmentSubmission.query.filter_by(
+            assignment_id=assignment.id, student_id=sp.id
+        ).first()
+        if existing and existing.status == "evaluated":
+            flash("This assignment has already been evaluated and cannot be resubmitted.", "warning")
+            return redirect(url_for("assignments.student_assignments"))
+
         text_answer = request.form.get("submission_text", "").strip()
         file_obj = request.files.get("submission_file")
 
@@ -240,14 +262,7 @@ def student_assignments():
             flash("Please provide either a text response or upload a valid PDF/DOC/DOCX file.", "danger")
             return redirect(url_for("assignments.student_assignments"))
 
-        existing = AssignmentSubmission.query.filter_by(
-            assignment_id=assignment.id, student_id=sp.id
-        ).first()
-
         if existing:
-            if existing.status == "evaluated":
-                flash("This assignment has already been evaluated and cannot be resubmitted.", "warning")
-                return redirect(url_for("assignments.student_assignments"))
             existing.submission_text = text_answer or existing.submission_text
             if file_path:
                 existing.file_path = file_path

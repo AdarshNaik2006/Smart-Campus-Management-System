@@ -46,8 +46,8 @@
                     <td>{{ r.student.user.full_name }}</td>
                     <td>{{ r.subject_att }}%</td>
                     <td>{{ r.overall_att }}%</td>
-                    <td>{{ r.subject_marks }}%</td>
-                    <td>{{ r.overall_marks }}%</td>
+                    <td>{% if r.subject_marks is not none %}{{ r.subject_marks }}%{% else %}<span class="text-muted">N/A</span>{% endif %}</td>
+                    <td>{% if r.overall_marks is not none %}{{ r.overall_marks }}%{% else %}<span class="text-muted">N/A</span>{% endif %}</td>
                     <td>
                         {% if r.support.needs_support %}
                             <span class="badge bg-warning text-dark">Rule-Based Alert</span>
