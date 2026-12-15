@@ -46,6 +46,7 @@ def create_app(config_class=Config) -> Flask:
     from routes.timetable import timetable_bp
     from routes.analytics import analytics_bp
     from routes.notifications import notifications_bp
+    from routes.prediction import prediction_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
@@ -60,6 +61,7 @@ def create_app(config_class=Config) -> Flask:
     app.register_blueprint(timetable_bp)
     app.register_blueprint(analytics_bp)
     app.register_blueprint(notifications_bp)
+    app.register_blueprint(prediction_bp)
 
     @app.context_processor
     def inject_global_context():

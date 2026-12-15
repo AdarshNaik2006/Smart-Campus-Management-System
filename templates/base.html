@@ -87,6 +87,9 @@
                 <a href="{{ url_for('faculty.student_performance') }}" class="sidebar-link {% if request.endpoint == 'faculty.student_performance' %}active{% endif %}">
                     <i class="bi bi-graph-up"></i><span>Student Performance</span>
                 </a>
+                <a href="{{ url_for('prediction.faculty_prediction') }}" class="sidebar-link {% if request.endpoint == 'prediction.faculty_prediction' %}active{% endif %}">
+                    <i class="bi bi-cpu"></i><span>SEE Predictor (Experimental)</span>
+                </a>
                 <a href="{{ url_for('analytics.overview') }}" class="sidebar-link {% if request.blueprint == 'analytics' %}active{% endif %}">
                     <i class="bi bi-bar-chart-line"></i><span>Department Analytics</span>
                 </a>
@@ -124,6 +127,9 @@
                 </a>
                 <a href="{{ url_for('marks.student_marks') }}" class="sidebar-link {% if request.endpoint == 'marks.student_marks' %}active{% endif %}">
                     <i class="bi bi-bar-chart"></i><span>Marks & Performance</span>
+                </a>
+                <a href="{{ url_for('prediction.student_prediction') }}" class="sidebar-link {% if request.endpoint == 'prediction.student_prediction' %}active{% endif %}">
+                    <i class="bi bi-cpu"></i><span>SEE Predictor (Experimental)</span>
                 </a>
                 <a href="{{ url_for('notices.notice_feed') }}" class="sidebar-link {% if request.blueprint == 'notices' %}active{% endif %}">
                     <i class="bi bi-megaphone"></i><span>Notices</span>

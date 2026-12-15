@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Experimental SEE Performance Predictor{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">
+            <i class="bi bi-cpu me-2 text-primary"></i>Student SEE Performance Prediction
+            <span class="badge bg-warning text-dark fs-6 align-middle ms-1">Experimental</span>
+        </h4>
+        <div class="text-muted small">
+            {% if role_mode == 'student' %}
+                Estimate Semester End Examination (SEE) marks out of 50 for your registered subjects.
+            {% else %}
+                Estimate Semester End Examination (SEE) marks out of 50 for students in your assigned classes.
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if not artifact_available %}
+<div class="alert alert-secondary d-flex align-items-start gap-2 mb-3" role="status">
+    <i class="bi bi-info-circle-fill fs-5 mt-1 flex-shrink-0"></i>
+    <div class="small">
+        <div class="fw-semibold">Model Artifact Not Deployed in Current Workspace</div>
+        <div>
+            The saved model file (<code>ml_experiments/outputs/train_val_test/best_model_overall.joblib</code>) is not currently present on disk.
+            Live prediction requires supplying that pre-trained artifact without retraining.
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Subject / Class & Student Selector -->
+<div class="scms-card mb-3">
+    <div class="card-header">
+        {% if role_mode == 'student' %}
+            1. Select Subject ({{ student_profile.roll_number }})
+        {% else %}
+            1. Select Assigned Class &amp; Student
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if role_mode == 'student' %}
+            {% if subjects %}
+            <form method="get" action="{{ url_for('prediction.student_prediction') }}" class="row g-2 align-items-end">
+                <div class="col-md-8">
+                    <label for="subjectSelect" class="form-label small fw-semibold">Subject</label>
+                    <select id="subjectSelect" name="subject_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                        {% for s in subjects %}
+                        <option value="{{ s.id }}" {% if selected_subject and selected_subject.id == s.id %}selected{% endif %}>
+                            {{ s.code }} — {{ s.name }} ({{ s.credits }} credits, {{ s.semester.name if s.semester else '' }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Load Academic Data</button>
+                </div>
+            </form>
+            {% else %}
+            <div class="text-muted small">No active subjects found for your department and semester.</div>
+            {% endif %}
+        {% else %}
+            {% if assignments %}
+            <form method="get" action="{{ url_for('prediction.faculty_prediction') }}" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label for="assignmentSelect" class="form-label small fw-semibold">Assigned Class &amp; Subject</label>
+                    <select id="assignmentSelect" name="assignment_id" class="form-select form-select-sm"
+                            onchange="if (this.form.elements['student_id']) { this.form.elements['student_id'].disabled = true; } this.form.submit();">
+                        {% for a in assignments %}
+                        <option value="{{ a.id }}" {% if selected_assign and selected_assign.id == a.id %}selected{% endif %}>
+                            {{ a.subject.code }} — {{ a.subject.name }} ({{ a.department.code }} Sem {{ a.semester.number }} Sec {{ a.section.name }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label for="studentSelect" class="form-label small fw-semibold">Student</label>
+                    <select id="studentSelect" name="student_id" class="form-select form-select-sm" onchange="this.form.submit()" {% if not students %}disabled{% endif %}>
+                        {% for st in students %}
+                        <option value="{{ st.id }}" {% if selected_student and selected_student.id == st.id %}selected{% endif %}>
+                            {{ st.roll_number }} — {{ st.user.full_name }}
+                        </option>
+                        {% else %}
+                        <option value="">No active students in this class</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-outline-primary btn-sm w-100">Load</button>
+                </div>
+            </form>
+            {% else %}
+            <div class="text-muted small">No active classes or subjects are assigned to you yet.</div>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+{% if selected_subject and extracted %}
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="scms-card h-100">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>2. Model Inputs — {{ selected_subject.code }} ({{ selected_subject.name }})</span>
+                {% if role_mode == 'faculty' and selected_student %}
+                <span class="badge bg-light text-dark border">{{ selected_student.roll_number }} — {{ selected_student.user.full_name }}</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if not extracted.prediction_supported %}
+                <div class="alert alert-warning py-2 small mb-3">
+                    <div class="fw-semibold mb-1"><i class="bi bi-slash-circle me-1"></i>SEE Prediction Not Applicable</div>
+                    <ul class="mb-0 ps-3">
+                        {% for reason in extracted.unsupported_reasons %}<li>{{ reason }}</li>{% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if extracted.vtu_status_note %}
+                <div class="alert alert-info py-2 small mb-3">
+                    <i class="bi bi-info-circle me-1"></i>{{ extracted.vtu_status_note }}
+                </div>
+                {% endif %}
+
+                {% if validation_errors %}
+                <div class="alert alert-danger py-2 small mb-3">
+                    <div class="fw-semibold mb-1">Please fix the following input issues:</div>
+                    <ul class="mb-0 ps-3">
+                        {% for err in validation_errors %}<li>{{ err }}</li>{% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <form method="post" action="{{ url_for('prediction.student_prediction' if role_mode == 'student' else 'prediction.faculty_prediction') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if role_mode == 'student' %}
+                        <input type="hidden" name="subject_id" value="{{ selected_subject.id }}">
+                    {% else %}
+                        <input type="hidden" name="assignment_id" value="{{ selected_assign.id }}">
+                        <input type="hidden" name="student_id" value="{{ selected_student.id }}">
+                    {% endif %}
+
+                    {% for key, meta in extracted.fields.items() %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="input_{{ key }}" class="form-label small fw-semibold mb-0">{{ meta.label }}</label>
+                            {% if meta.available_in_db %}
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Loaded from Database</span>
+                            {% else %}
+                                <span class="badge bg-warning-subtle text-dark border border-warning-subtle">Manual Input Required</span>
+                            {% endif %}
+                        </div>
+
+                        {% if meta.available_in_db %}
+                            <input
+                                type="text"
+                                id="input_{{ key }}"
+                                class="form-control form-control-sm bg-light tabular-nums"
+                                value="{{ submitted_values.get(key, '') }}"
+                                readonly
+                            >
+                        {% else %}
+                            <input
+                                type="number"
+                                id="input_{{ key }}"
+                                name="{{ key }}"
+                                class="form-control form-control-sm tabular-nums"
+                                value="{{ submitted_values.get(key, '') }}"
+                                {% if meta.min is defined %}min="{{ meta.min }}"{% endif %}
+                                {% if meta.max is defined %}max="{{ meta.max }}"{% endif %}
+                                step="{{ meta.step }}"
+                                placeholder="{{ meta.placeholder }}"
+                                required
+                            >
+                        {% endif %}
+                        <div class="form-text small">{{ meta.note }}</div>
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-primary btn-sm" {% if not extracted.prediction_supported %}disabled{% endif %}>
+                        <i class="bi bi-graph-up-arrow me-1"></i>Predict SEE Marks (/ 50)
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="scms-card h-100">
+            <div class="card-header">3. Predicted SEE Result</div>
+            <div class="card-body">
+                {% if prediction_result %}
+                <div class="p-3 rounded border bg-light text-center mb-3">
+                    <div class="text-muted small text-uppercase fw-semibold">Estimated SEE Score</div>
+                    <div class="display-6 fw-bold text-primary tabular-nums my-1">
+                        {{ '%.2f'|format(prediction_result.predicted_see) }} <span class="fs-5 text-muted fw-normal">/ 50</span>
+                    </div>
+                    <div class="small text-muted">
+                        Hypothetical CIE + Predicted SEE: <strong class="tabular-nums">{{ '%.2f'|format(prediction_result.projected_total) }} / 100</strong> (Non-official)
+                    </div>
+                </div>
+
+                <h6 class="small fw-bold mb-2">Features Passed to Model</h6>
+                <table class="table table-sm table-bordered small mb-3">
+                    <tbody>
+                        {% for key, meta in extracted.fields.items() %}
+                        <tr>
+                            <td>
+                                {{ meta.label }}
+                                <span class="badge ms-1 {% if meta.available_in_db %}bg-primary-subtle text-primary{% else %}bg-warning-subtle text-dark{% endif %}">
+                                    {{ 'DB' if meta.available_in_db else 'Manual' }}
+                                </span>
+                            </td>
+                            <td class="text-end fw-semibold tabular-nums">{{ prediction_result.features[key] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state small py-4">
+                    <i class="bi bi-cpu" aria-hidden="true"></i>
+                    <strong>No prediction run yet</strong>
+                    <span>Verify the database-loaded values, enter any required manual inputs, and click <em>Predict SEE Marks (/ 50)</em>.</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
