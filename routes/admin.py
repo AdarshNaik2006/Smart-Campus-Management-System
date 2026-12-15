@@ -32,6 +32,7 @@ from database.models import (
 from services.attendance_service import get_attendance_threshold, get_student_attendance_summary
 from services.marks_service import evaluate_rule_based_student_support, get_student_marks_summary
 from services.security_utils import admin_required, save_uploaded_file
+from services.vtu_grading_service import EVALUATION_SCHEMES
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -451,6 +452,7 @@ def academics():
         students=StudentProfile.query.join(User).filter(User.is_active.is_(True)).order_by(StudentProfile.roll_number).all(),
         assignments=FacultySubjectAssignment.query.order_by(FacultySubjectAssignment.assigned_at.desc()).all(),
         enrollments=StudentEnrollment.query.order_by(StudentEnrollment.enrolled_at.desc()).limit(100).all(),
+        evaluation_schemes=EVALUATION_SCHEMES,
     )
 
 
@@ -572,8 +574,20 @@ def add_subject():
     dept_id = request.form.get("department_id", type=int)
     course_id = request.form.get("course_id", type=int)
     sem_id = request.form.get("semester_id", type=int)
-    credits = request.form.get("credits", type=int) or 4
+    credits_raw = request.form.get("credits", type=int)
+    credits = 4 if credits_raw is None else credits_raw
     subject_type = request.form.get("subject_type", "Theory").strip()
+    evaluation_scheme = request.form.get("evaluation_scheme", "regular_theory").strip()
+    see_required = request.form.get("see_required", "1") != "0"
+
+    if evaluation_scheme not in EVALUATION_SCHEMES:
+        evaluation_scheme = "regular_theory"
+    if evaluation_scheme == "non_credit":
+        credits = 0
+        see_required = False
+    elif credits < 0 or credits > 10:
+        flash("Subject credits must be between 0 and 10.", "danger")
+        return redirect(url_for("admin.academics"))
 
     if not all([code, name, dept_id, sem_id]):
         flash("Subject code, name, department, and semester are required.", "danger")
@@ -591,6 +605,8 @@ def add_subject():
             semester_id=sem_id,
             credits=credits,
             subject_type=subject_type,
+            evaluation_scheme=evaluation_scheme,
+            see_required=see_required,
         )
     )
     db.session.commit()
@@ -715,6 +731,57 @@ def delete_student_enrollment(enrollment_id):
         db.session.delete(enroll)
         db.session.commit()
         flash("Student enrollment removed.", "info")
+    return redirect(url_for("admin.academics"))
+
+
+@admin_bp.route("/academics/student-course-status", methods=["POST"])
+@login_required
+@admin_required
+def update_student_course_status():
+    student_id = request.form.get("student_id", type=int)
+    subject_id = request.form.get("subject_id", type=int)
+    academic_year_id = request.form.get("academic_year_id", type=int)
+
+    student = db.session.get(StudentProfile, student_id) if student_id else None
+    subject = db.session.get(Subject, subject_id) if subject_id else None
+    if not academic_year_id:
+        current_ay = AcademicYear.query.filter_by(is_current=True).first() or AcademicYear.query.first()
+        academic_year_id = current_ay.id if current_ay else None
+
+    if not all([student, subject, academic_year_id]):
+        flash("Student, subject, and academic year are required.", "danger")
+        return redirect(url_for("admin.academics"))
+
+    attendance_condoned = request.form.get("attendance_condoned") in {"1", "true", "on", "yes"}
+    condonation_remarks = request.form.get("condonation_remarks", "").strip() or None
+    activity_raw = request.form.get("activity_completed", "").strip()
+    if activity_raw == "1":
+        activity_completed = True
+    elif activity_raw == "0":
+        activity_completed = False
+    else:
+        activity_completed = None
+
+    enroll = StudentEnrollment.query.filter_by(
+        student_id=student.id,
+        subject_id=subject.id,
+        academic_year_id=academic_year_id,
+    ).first()
+    if not enroll:
+        enroll = StudentEnrollment(
+            student_id=student.id,
+            subject_id=subject.id,
+            academic_year_id=academic_year_id,
+            semester_id=subject.semester_id,
+            status="enrolled",
+        )
+        db.session.add(enroll)
+
+    enroll.attendance_condoned = attendance_condoned
+    enroll.condonation_remarks = condonation_remarks
+    enroll.activity_completed = activity_completed
+    db.session.commit()
+    flash(f"Updated VTU eligibility status for {student.roll_number} in {subject.code}.", "success")
     return redirect(url_for("admin.academics"))
 
 

@@ -155,19 +155,26 @@ def student_performance():
             subj_att = next((x for x in att["subjects"] if x["subject"].id == selected_assign.subject_id), None)
             subj_marks = next((x for x in marks["subjects"] if x["subject"].id == selected_assign.subject_id), None)
 
+            subject_marks_val = subj_marks["percentage"] if subj_marks else 0.0
+            overall_marks_val = (
+                marks["overall_percentage"]
+                if marks["total_max"] > 0 or not marks["records"]
+                else None
+            )
+
             student_rows.append(
                 {
                     "student": s,
                     "overall_att": att["overall"]["percentage"],
                     "subject_att": subj_att["percentage"] if subj_att else 0.0,
-                    "overall_marks": marks["overall_percentage"],
-                    "subject_marks": subj_marks["percentage"] if subj_marks else 0.0,
+                    "overall_marks": overall_marks_val,
+                    "subject_marks": subject_marks_val,
                     "support": support,
                 }
             )
             chart_labels.append(s.roll_number)
             chart_attendance.append(subj_att["percentage"] if subj_att else 0.0)
-            chart_marks.append(subj_marks["percentage"] if subj_marks else 0.0)
+            chart_marks.append(subject_marks_val)
 
     return render_template(
         "faculty/performance.html",

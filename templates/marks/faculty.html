@@ -29,7 +29,7 @@
             <input type="hidden" name="assessment_id" value="{{ selected_assessment.id }}">
             <div class="table-responsive">
                 <table class="table table-hover align-middle small">
-                    <thead><tr><th>Roll Number</th><th>Student Name</th><th>Section</th><th>Marks Obtained (0 - {{ selected_assessment.max_marks }})</th><th>Remarks</th></tr></thead>
+                    <thead><tr><th>Roll Number</th><th>Student Name</th><th>Section</th><th>Marks Obtained (0 - {{ selected_assessment.max_marks }})</th><th>Special Status</th><th>Remarks</th></tr></thead>
                     <tbody>
                         {% for s in students %}
                         {% set m = existing_marks.get(s.id) %}
@@ -37,15 +37,23 @@
                             <td class="fw-semibold">{{ s.roll_number }}</td>
                             <td>{{ s.user.full_name }}</td>
                             <td>{{ s.section.name }}</td>
-                            <td style="max-width: 150px;">
+                            <td style="max-width: 140px;">
                                 <input type="number" step="0.5" min="0" max="{{ selected_assessment.max_marks }}" name="marks_{{ s.id }}" value="{{ m.marks_obtained if m else '' }}" class="form-control form-control-sm" {% if selected_assessment.is_locked %}disabled{% endif %}>
+                            </td>
+                            <td style="max-width: 120px;">
+                                <select name="status_{{ s.id }}" class="form-select form-select-sm" {% if selected_assessment.is_locked %}disabled{% endif %}>
+                                    <option value="">Normal</option>
+                                    {% for st_code in special_statuses %}
+                                    <option value="{{ st_code }}" {% if m and m.status_code == st_code %}selected{% endif %}>{{ st_code }}</option>
+                                    {% endfor %}
+                                </select>
                             </td>
                             <td>
                                 <input type="text" name="remarks_{{ s.id }}" value="{{ m.remarks if m and m.remarks else '' }}" class="form-control form-control-sm" placeholder="Optional remarks" {% if selected_assessment.is_locked %}disabled{% endif %}>
                             </td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="5" class="text-center text-muted py-3">No students found for this assessment.</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted py-3">No students found for this assessment.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>

@@ -44,10 +44,13 @@
                 <tr>
                     <td class="fw-semibold tabular-nums">{{ r.student.roll_number }}</td>
                     <td>{{ r.student.user.full_name }}</td>
+
                     <td class="tabular-nums">{{ r.subject_att }}%</td>
                     <td class="tabular-nums">{{ r.overall_att }}%</td>
-                    <td class="tabular-nums">{{ r.subject_marks }}%</td>
-                    <td class="tabular-nums">{{ r.overall_marks }}%</td>
+                    <td class="tabular-nums">{% if r.subject_marks is not none %}{{ r.subject_marks }}%{% else %}<span class="text-muted">N/A</span>{% endif %}</td>
+                    <td class="tabular-nums">{% if r.overall_marks is not none %}{{ r.overall_marks }}%{% else %}<span class="text-muted">N/A</span>{% endif %}</td>
+
+
                     <td>
                         {% if r.support.needs_support %}
                             <span class="badge tier-badge tier-at-risk">Rule-Based Alert</span>

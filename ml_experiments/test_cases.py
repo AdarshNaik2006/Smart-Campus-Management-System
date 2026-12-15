@@ -1,66 +1,194 @@
-"""Separate test-case verification table: input features, actual G3, predicted G3, absolute error."""
+"""Generate SEE marks prediction test cases."""
 
 import argparse
 import os
+
 import joblib
 import pandas as pd
 
-from ml_experiments.inspect_dataset import DEFAULT_CSV, load_uci_dataset
-from ml_experiments.preprocess import prepare_features_and_target
+from ml_experiments.inspect_dataset import (
+    DEFAULT_CSV,
+    load_dataset,
+)
+
+from ml_experiments.preprocess import (
+    FEATURE_EXPERIMENTS,
+    GROUP_COLUMN,
+    prepare_features_and_target,
+)
+
 from ml_experiments.train_models import OUTPUT_DIR
 
 
-def generate_test_cases(df: pd.DataFrame, include_g1_g2: bool = False, n_samples: int = 10, output_dir: str = OUTPUT_DIR) -> pd.DataFrame:
-    exp_tag = "with_g1_g2" if include_g1_g2 else "without_g1_g2"
-    model_path = os.path.join(output_dir, f"best_model_{exp_tag}.joblib")
+def generate_test_cases(
+    df: pd.DataFrame,
+    n_samples: int = 10,
+    output_dir: str = OUTPUT_DIR,
+) -> pd.DataFrame:
+    """Generate test cases using the final selected model."""
+
+    if n_samples < 1:
+        raise ValueError("n_samples must be at least 1.")
+
+    # Locate final model and evaluation results.
+    model_path = os.path.join(
+        output_dir,
+        "best_model_overall.joblib",
+    )
+
+    metrics_path = os.path.join(
+        output_dir,
+        "final_test_metrics.csv",
+    )
+
     if not os.path.isfile(model_path):
         raise FileNotFoundError(
-            f"Best model artifact not found at '{model_path}'. Run evaluate_models.py first."
+            f"Final model not found: {model_path}. "
+            "Run evaluate_models.py first."
         )
 
-    model = joblib.load(model_path)
-    _, X_test, _, y_test, _ = prepare_features_and_target(df, include_g1_g2=include_g1_g2)
+    if not os.path.isfile(metrics_path):
+        raise FileNotFoundError(
+            f"Final test metrics not found: {metrics_path}."
+        )
 
-    sample_X = X_test.iloc[:n_samples].copy()
-    sample_y = y_test.iloc[:n_samples].values
-    preds = model.predict(sample_X)
+    # Read the selected feature experiment.
+    metrics_df = pd.read_csv(metrics_path)
+
+    if metrics_df.empty:
+        raise ValueError(
+            "Final test metrics file is empty."
+        )
+
+    feature_set = str(
+        metrics_df.iloc[0]["Experiment"]
+    ).upper()
+
+    if feature_set not in FEATURE_EXPERIMENTS:
+        raise ValueError(
+            f"Invalid feature experiment: {feature_set}"
+        )
+
+    model_name = metrics_df.iloc[0]["Model"]
+
+    # Load the final trained model.
+    model = joblib.load(model_path)
+
+    # Recreate the same student-wise dataset split.
+    (
+        X_train,
+        X_val,
+        X_test,
+        y_train,
+        y_val,
+        y_test,
+        _,
+    ) = prepare_features_and_target(
+        df,
+        feature_set=feature_set,
+    )
+
+    if X_test.empty:
+        raise ValueError("Testing dataset is empty.")
+
+    # Select a reproducible sample from final test records.
+    sample_count = min(n_samples, len(X_test))
+
+    sample_X = X_test.sample(
+        n=sample_count,
+        random_state=42,
+    )
+
+    sample_y = y_test.loc[sample_X.index]
+
+    # Predict SEE marks.
+    predictions = model.predict(sample_X)
 
     records = []
-    for idx in range(len(sample_X)):
-        row_features = sample_X.iloc[idx].to_dict()
-        actual = float(sample_y[idx])
-        predicted = round(float(preds[idx]), 2)
-        abs_err = round(abs(actual - predicted), 2)
-        records.append(
-            {
-                "Sample_Index": int(sample_X.index[idx]),
-                "Key_Features": {
-                    k: row_features[k]
-                    for k in ("studytime", "failures", "absences", "G1", "G2")
-                    if k in row_features
-                },
-                "Actual_G3": actual,
-                "Predicted_G3": predicted,
-                "Absolute_Error": abs_err,
-            }
-        )
 
-    out_df = pd.DataFrame(records)
-    out_csv = os.path.join(output_dir, f"test_cases_{exp_tag}.csv")
-    out_df.to_csv(out_csv, index=False)
-    return out_df
+    for position, idx in enumerate(sample_X.index):
+
+        actual = float(sample_y.loc[idx])
+        predicted = float(predictions[position])
+
+        record = {
+            "Dataset_Row_Index": int(idx),
+            "Student_ID": df.at[idx, GROUP_COLUMN],
+            "Subject_ID": df.at[idx, "Subject_ID"],
+            "Experiment": feature_set,
+            "Model": model_name,
+        }
+
+        # Include the features used by the selected model.
+        for feature in FEATURE_EXPERIMENTS[feature_set]:
+            record[feature] = sample_X.at[idx, feature]
+
+        record.update({
+            "Actual_SEE_Marks": round(actual, 2),
+            "Predicted_SEE_Marks": round(predicted, 2),
+            "Absolute_Error": round(
+                abs(actual - predicted),
+                2,
+            ),
+        })
+
+        records.append(record)
+
+    result_df = pd.DataFrame(records)
+
+    # Save test cases.
+    os.makedirs(output_dir, exist_ok=True)
+
+    output_path = os.path.join(
+        output_dir,
+        f"test_cases_experiment_{feature_set}.csv",
+    )
+
+    result_df.to_csv(
+        output_path,
+        index=False,
+    )
+
+    print(f"\nExperiment: {feature_set}")
+    print(f"Model: {model_name}")
+    print(f"Test cases generated: {len(result_df)}")
+    print(f"Saved to: {output_path}")
+
+    return result_df
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate structured prediction test cases")
-    parser.add_argument("--csv", default=DEFAULT_CSV)
-    parser.add_argument("--with-g1-g2", action="store_true", help="Evaluate test cases for with_g1_g2 model")
-    parser.add_argument("--samples", type=int, default=10)
+
+    parser = argparse.ArgumentParser(
+        description="Generate SEE marks prediction test cases."
+    )
+
+    parser.add_argument(
+        "--csv",
+        default=DEFAULT_CSV,
+    )
+
+    parser.add_argument(
+        "--samples",
+        type=int,
+        default=10,
+    )
+
     args = parser.parse_args()
 
-    df = load_uci_dataset(args.csv)
-    table = generate_test_cases(df, include_g1_g2=args.with_g1_g2, n_samples=args.samples)
-    print(table.to_string(index=False))
+    df = load_dataset(args.csv)
+
+    result = generate_test_cases(
+        df,
+        n_samples=args.samples,
+    )
+
+    print("\nPREDICTION TEST CASES")
+    print("==============================")
+
+    print(
+        result.to_string(index=False)
+    )
 
 
 if __name__ == "__main__":

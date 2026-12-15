@@ -102,7 +102,8 @@ app = create_app()
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
-        from database.init_db import seed_reference_data
+        from database.init_db import ensure_vtu_schema, seed_reference_data
+        ensure_vtu_schema()
         seed_reference_data()
 
     port = int(os.getenv("APP_PORT", "5000"))

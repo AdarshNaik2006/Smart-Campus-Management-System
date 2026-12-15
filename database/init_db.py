@@ -2,8 +2,8 @@
 """Database initialization and secure initial Admin setup script.
 
 Usage:
+    python -m database.init_db
     python -m database.init_db --create-admin
-    python -m database.init_db --seed-demo   (optional sample academic data for evaluation)
 """
 
 import argparse
@@ -13,6 +13,7 @@ import sys
 from datetime import date, datetime, timedelta
 
 from flask import Flask
+from sqlalchemy import inspect, text
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -43,6 +44,58 @@ def create_init_app() -> Flask:
     app.config.from_object(Config)
     db.init_app(app)
     return app
+
+
+def ensure_vtu_schema() -> None:
+    """Safely add VTU 2022 grading columns to existing tables without data loss."""
+    inspector = inspect(db.engine)
+    existing_tables = set(inspector.get_table_names())
+
+    alter_statements = []
+    if "subjects" in existing_tables:
+        cols = {c["name"] for c in inspector.get_columns("subjects")}
+        if "evaluation_scheme" not in cols:
+            alter_statements.append(
+                "ALTER TABLE subjects ADD COLUMN evaluation_scheme VARCHAR(30) NOT NULL DEFAULT 'regular_theory'"
+            )
+        if "see_required" not in cols:
+            alter_statements.append(
+                "ALTER TABLE subjects ADD COLUMN see_required BOOLEAN NOT NULL DEFAULT 1"
+            )
+
+    if "student_enrollments" in existing_tables:
+        cols = {c["name"] for c in inspector.get_columns("student_enrollments")}
+        if "attendance_condoned" not in cols:
+            alter_statements.append(
+                "ALTER TABLE student_enrollments ADD COLUMN attendance_condoned BOOLEAN NOT NULL DEFAULT 0"
+            )
+        if "condonation_remarks" not in cols:
+            alter_statements.append(
+                "ALTER TABLE student_enrollments ADD COLUMN condonation_remarks VARCHAR(255) DEFAULT NULL"
+            )
+        if "activity_completed" not in cols:
+            alter_statements.append(
+                "ALTER TABLE student_enrollments ADD COLUMN activity_completed BOOLEAN DEFAULT NULL"
+            )
+
+    if "assessments" in existing_tables:
+        cols = {c["name"] for c in inspector.get_columns("assessments")}
+        if "vtu_component" not in cols:
+            alter_statements.append(
+                "ALTER TABLE assessments ADD COLUMN vtu_component VARCHAR(40) DEFAULT NULL"
+            )
+
+    if "student_marks" in existing_tables:
+        cols = {c["name"] for c in inspector.get_columns("student_marks")}
+        if "status_code" not in cols:
+            alter_statements.append(
+                "ALTER TABLE student_marks ADD COLUMN status_code VARCHAR(10) DEFAULT NULL"
+            )
+
+    for stmt in alter_statements:
+        db.session.execute(text(stmt))
+    if alter_statements:
+        db.session.commit()
 
 
 def seed_reference_data() -> None:
@@ -157,6 +210,7 @@ def main():
     app = create_init_app()
     with app.app_context():
         db.create_all()
+        ensure_vtu_schema()
         seed_reference_data()
         print("Database tables and reference data initialized.")
         if args.create_admin:
