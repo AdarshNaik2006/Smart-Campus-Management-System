@@ -32,14 +32,25 @@ def _build_database_uri() -> str:
     driver = os.getenv("MYSQL_DRIVER", "mysqlconnector")
     return f"mysql+{driver}://{user}:{password}@{host}:{port}/{database}?charset=utf8mb4"
 
+def _build_database_engine_options() -> dict:
+    options = {"pool_pre_ping": True}
+
+    ssl_ca = os.getenv("MYSQL_SSL_CA", "").strip()
+    if ssl_ca:
+        options["connect_args"] = {
+            "ssl_ca": ssl_ca,
+            "ssl_verify_cert": True,
+            "ssl_verify_identity": True,
+        }
+
+    return options
+
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY") or os.urandom(32).hex()
     SQLALCHEMY_DATABASE_URI = _build_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "pool_pre_ping": True,
-    }
+    SQLALCHEMY_ENGINE_OPTIONS = _build_database_engine_options()
 
     WTF_CSRF_ENABLED = True
     WTF_CSRF_TIME_LIMIT = 3600
