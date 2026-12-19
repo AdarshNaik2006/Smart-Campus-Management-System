@@ -89,8 +89,8 @@ if (pctx && typeof Chart !== 'undefined') {
         data: {
             labels: {{ chart_labels|tojson }},
             datasets: [
-                { label: 'Attendance %', data: {{ chart_attendance|tojson }}, backgroundColor: '#0891b2' },
-                { label: 'Marks %', data: {{ chart_marks|tojson }}, backgroundColor: '#f97316' }
+                { label: 'Attendance %', data: {{ chart_attendance|tojson }}, backgroundColor: '#9caf88' },
+                { label: 'Marks %', data: {{ chart_marks|tojson }}, backgroundColor: '#e8412c' }
             ]
         },
         options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }

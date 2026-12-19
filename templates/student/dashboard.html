@@ -1,16 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Student Dashboard{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-        <h4 class="fw-bold mb-0">Welcome, {{ current_user.full_name }}</h4>
+        <h4 class="fw-bold mb-1">Welcome, {{ current_user.full_name }}</h4>
         <div class="text-muted small">
             {{ profile.roll_number }} | {{ profile.department.code if profile.department else 'Dept N/A' }} — {{ profile.semester.name if profile.semester else 'Semester N/A' }} (Section {{ profile.section.name if profile.section else 'N/A' }})
         </div>
     </div>
-    <a href="{{ url_for('complaints.student_complaints') }}" class="btn btn-outline-primary btn-sm">
-        <i class="bi bi-chat-square-text me-1"></i>Submit Complaint
-    </a>
+    <div class="dashboard-actions">
+        <a href="{{ url_for('complaints.student_complaints') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-chat-square-text me-1"></i>Submit Complaint
+        </a>
+    </div>
 </div>
 
 {% if support_status.needs_support %}
@@ -27,100 +29,119 @@
 
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="stat-label">Overall Attendance</div>
-            <div class="stat-value {% if attendance_summary.overall.is_shortage %}text-danger{% else %}text-primary{% endif %}">
-                {{ attendance_summary.overall.percentage }}%
+        <div class="stat-card dashboard-stat-card">
+            <div>
+                <div class="stat-label">Overall Attendance</div>
+                <div class="stat-value {% if attendance_summary.overall.is_shortage %}text-danger{% else %}text-primary{% endif %}">
+                    {{ attendance_summary.overall.percentage }}%
+                </div>
             </div>
-            <div class="text-muted small">{{ attendance_summary.overall.present }} / {{ attendance_summary.overall.conducted }} classes</div>
+            <div class="text-muted dashboard-stat-meta">{{ attendance_summary.overall.present }} / {{ attendance_summary.overall.conducted }} classes</div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="stat-label">Overall Marks / VTU SGPA</div>
-            <div class="stat-value">{{ marks_summary.overall_percentage }}% {% if current_sgpa is not none %}<span class="fs-6 {% if current_sgpa_provisional %}text-warning-emphasis{% else %}text-primary{% endif %}">({{ 'Provisional ' if current_sgpa_provisional else '' }}{{ '%.2f'|format(current_sgpa) }})</span>{% elif current_sgpa_unavailable %}<span class="fs-6 text-muted">(SGPA N/A)</span>{% endif %}</div>
-            <div class="text-muted small">{{ marks_summary.total_obtained }} / {{ marks_summary.total_max }} scored</div>
+        <div class="stat-card dashboard-stat-card">
+            <div>
+                <div class="stat-label">Overall Marks / VTU SGPA</div>
+                <div class="dashboard-stat-value-row">
+                    <span class="stat-value">{{ marks_summary.overall_percentage }}%</span>
+                    {% if current_sgpa is not none %}
+                        <span class="dashboard-sgpa-chip {% if current_sgpa_provisional %}is-provisional{% else %}is-official{% endif %}">
+                            ({{ 'Provisional ' if current_sgpa_provisional else 'SGPA ' }}{{ '%.2f'|format(current_sgpa) }})
+                        </span>
+                    {% elif current_sgpa_unavailable %}
+                        <span class="dashboard-sgpa-chip is-unavailable">(SGPA N/A)</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="text-muted dashboard-stat-meta">{{ marks_summary.total_obtained }} / {{ marks_summary.total_max }} scored</div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="stat-label">Pending Assignments</div>
-            <div class="stat-value">{{ pending_assignments|length }}</div>
-            <div class="text-muted small"><a href="{{ url_for('assignments.student_assignments') }}" class="text-decoration-none">View assignments</a></div>
+        <div class="stat-card dashboard-stat-card">
+            <div>
+                <div class="stat-label">Pending Assignments</div>
+                <div class="stat-value">{{ pending_assignments|length }}</div>
+            </div>
+            <div class="text-muted dashboard-stat-meta"><a href="{{ url_for('assignments.student_assignments') }}" class="text-decoration-none">View assignments</a></div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="stat-label">Upcoming Deadlines</div>
-            <div class="stat-value">{{ upcoming_deadlines|length }}</div>
-            <div class="text-muted small"><a href="{{ url_for('notices.notice_feed') }}" class="text-decoration-none">View notice board</a></div>
+        <div class="stat-card dashboard-stat-card">
+            <div>
+                <div class="stat-label">Upcoming Deadlines</div>
+                <div class="stat-value">{{ upcoming_deadlines|length }}</div>
+            </div>
+            <div class="text-muted dashboard-stat-meta"><a href="{{ url_for('notices.notice_feed') }}" class="text-decoration-none">View notice board</a></div>
         </div>
     </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-lg-6">
-        <div class="scms-card mb-3">
-            <div class="card-header"><i class="bi bi-clock me-2 text-primary"></i>Today's Classes ({{ weekday_name }})</div>
-            <div class="list-group list-group-flush">
-                {% for c in todays_classes %}
-                <div class="list-group-item d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="fw-semibold small">{{ c.subject.code }} — {{ c.subject.name }}</div>
-                        <div class="text-muted small">{{ c.faculty.user.full_name }} | Room {{ c.classroom }}</div>
-                    </div>
-                    <span class="badge bg-light text-dark border">{{ c.start_time }} - {{ c.end_time }}</span>
-                </div>
-                {% else %}
-                <div class="empty-state small"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>No classes scheduled for {{ weekday_name }}.</span></div>
-                {% endfor %}
-            </div>
+<div class="dashboard-grid-2 mb-3">
+    <section class="scms-card dashboard-card">
+        <div class="card-header">
+            <span><i class="bi bi-clock me-2 text-primary"></i>Today's Classes ({{ weekday_name }})</span>
+            <span class="badge bg-light text-dark border fw-normal">{{ todays_classes|length }}</span>
         </div>
+        <div class="list-group list-group-flush">
+            {% for c in todays_classes %}
+            <div class="list-group-item dashboard-list-item">
+                <div class="dashboard-item-text">
+                    <div class="fw-semibold small">{{ c.subject.code }} — {{ c.subject.name }}</div>
+                    <div class="text-muted small">{{ c.faculty.user.full_name }} | Room {{ c.classroom }}</div>
+                </div>
+                <span class="badge bg-light text-dark border">{{ c.start_time }} - {{ c.end_time }}</span>
+            </div>
+            {% else %}
+            <div class="empty-state small"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>No classes scheduled for {{ weekday_name }}.</span></div>
+            {% endfor %}
+        </div>
+    </section>
 
-        <div class="scms-card">
-            <div class="card-header"><i class="bi bi-journal-text me-2 text-primary"></i>Pending Assignments</div>
-            <div class="list-group list-group-flush">
-                {% for a in pending_assignments[:5] %}
-                <div class="list-group-item d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="fw-semibold small">{{ a.title }}</div>
-                        <div class="text-muted small">{{ a.subject.code }} | Max Marks: {{ a.max_marks }}</div>
-                    </div>
-                    <span class="badge {% if now > a.due_date %}bg-danger{% else %}bg-primary{% endif %}">
-                        Due {{ a.due_date.strftime('%d %b') }}
-                    </span>
-                </div>
-                {% else %}
-                <div class="empty-state small"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>All assignments submitted.</span></div>
-                {% endfor %}
-            </div>
+    <section class="scms-card dashboard-card">
+        <div class="card-header">
+            <span><i class="bi bi-journal-text me-2 text-primary"></i>Pending Assignments</span>
+            <span class="badge bg-light text-dark border fw-normal">{{ pending_assignments|length }}</span>
         </div>
-    </div>
-
-    <div class="col-lg-6">
-        <div class="scms-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-megaphone me-2 text-primary"></i>Recent Relevant Notices</span>
-                <a href="{{ url_for('notices.notice_feed') }}" class="btn btn-sm btn-link text-decoration-none p-0">View all</a>
-            </div>
-            <div class="list-group list-group-flush">
-                {% for n in relevant_notices %}
-                <div class="list-group-item">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="fw-semibold small">{{ n.title }}</span>
-                        <span class="badge {% if n.priority == 'High Priority' %}bg-danger{% elif n.priority == 'Medium Priority' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ n.priority }}</span>
-                    </div>
-                    <p class="text-muted small mb-1 mt-1">{{ n.content[:120] }}{% if n.content|length > 120 %}...{% endif %}</p>
-                    <div class="small text-muted">
-                        {{ n.category }} | {{ n.publish_date.strftime('%d %b %Y') }}
-                        {% if n.deadline_date %}| <strong class="text-danger">Deadline: {{ n.deadline_date.strftime('%d %b %Y') }}</strong>{% endif %}
-                    </div>
+        <div class="list-group list-group-flush">
+            {% for a in pending_assignments[:5] %}
+            <div class="list-group-item dashboard-list-item">
+                <div class="dashboard-item-text">
+                    <div class="fw-semibold small">{{ a.title }}</div>
+                    <div class="text-muted small">{{ a.subject.code }} | Max Marks: {{ a.max_marks }}</div>
                 </div>
-                {% else %}
-                <div class="empty-state small"><i class="bi bi-megaphone" aria-hidden="true"></i><span>No active notices for your class.</span></div>
-                {% endfor %}
+                <span class="badge {% if now > a.due_date %}bg-danger{% else %}bg-primary{% endif %}">
+                    Due {{ a.due_date.strftime('%d %b') }}
+                </span>
             </div>
+            {% else %}
+            <div class="empty-state small"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>All assignments submitted.</span></div>
+            {% endfor %}
         </div>
-    </div>
+    </section>
 </div>
+
+<section class="scms-card dashboard-card">
+    <div class="card-header">
+        <span><i class="bi bi-megaphone me-2 text-primary"></i>Recent Relevant Notices</span>
+        <a href="{{ url_for('notices.notice_feed') }}" class="btn btn-sm btn-link text-decoration-none p-0">View all</a>
+    </div>
+    <div class="list-group list-group-flush">
+        {% for n in relevant_notices %}
+        <div class="list-group-item px-3 py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="fw-semibold small">{{ n.title }}</span>
+                <span class="badge {% if n.priority == 'High Priority' %}bg-danger{% elif n.priority == 'Medium Priority' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ n.priority }}</span>
+            </div>
+            <p class="text-muted small mb-1 mt-1">{{ n.content[:120] }}{% if n.content|length > 120 %}...{% endif %}</p>
+            <div class="small text-muted">
+                {{ n.category }} | {{ n.publish_date.strftime('%d %b %Y') }}
+                {% if n.deadline_date %}| <strong class="text-danger">Deadline: {{ n.deadline_date.strftime('%d %b %Y') }}</strong>{% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state small"><i class="bi bi-megaphone" aria-hidden="true"></i><span>No active notices for your class.</span></div>
+        {% endfor %}
+    </div>
+</section>
 {% endblock %}

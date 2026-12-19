@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Timetable & Academic Calendar{% endblock %}
 {% block content %}
+<div class="academics-page">
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
-        <h4 class="fw-bold mb-0">Timetable & Academic Calendar</h4>
+        <h4 class="fw-bold mb-1">Timetable &amp; Academic Calendar</h4>
         <div class="text-muted small">Weekly class schedule, classroom allocations, change requests, and key academic dates</div>
     </div>
     {% if current_user.is_admin %}
@@ -16,31 +17,28 @@
 {% if not current_user.is_student %}
 <div class="scms-card mb-3">
     <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Department</label>
+        <form method="get" class="timetable-filter-form">
+            <label class="academic-field">Department
                 <select name="department_id" class="form-select form-select-sm">
                     <option value="">All Departments</option>
                     {% for d in departments %}<option value="{{ d.id }}" {% if filters.department_id == d.id %}selected{% endif %}>{{ d.code }} - {{ d.name }}</option>{% endfor %}
                 </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Semester</label>
+            </label>
+            <label class="academic-field">Semester
                 <select name="semester_id" class="form-select form-select-sm">
                     <option value="">All Semesters</option>
                     {% for s in semesters %}<option value="{{ s.id }}" {% if filters.semester_id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
                 </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Section</label>
+            </label>
+            <label class="academic-field">Section
                 <select name="section_id" class="form-select form-select-sm">
                     <option value="">All Sections</option>
                     {% for sec in sections %}<option value="{{ sec.id }}" {% if filters.section_id == sec.id %}selected{% endif %}>Section {{ sec.name }}</option>{% endfor %}
                 </select>
-            </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm flex-fill">Filter Timetable</button>
-                <a href="{{ url_for('timetable.view_timetable') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </label>
+            <div class="timetable-filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm academic-form-submit">Filter Timetable</button>
+                <a href="{{ url_for('timetable.view_timetable') }}" class="btn btn-outline-secondary btn-sm academic-form-submit">Reset</a>
             </div>
         </form>
     </div>
@@ -100,51 +98,71 @@
 </div>
 
 {% if current_user.is_admin %}
-<div class="row g-3 mb-4">
-    <div class="col-lg-7">
-        <div class="scms-card h-100">
-            <div class="card-header">Add Timetable Entry Manually</div>
-            <div class="card-body">
-                <form method="post" action="{{ url_for('timetable.save_entry') }}" class="row g-2">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="col-md-4"><select name="department_id" class="form-select form-select-sm" required>{% for d in departments %}<option value="{{ d.id }}">{{ d.code }}</option>{% endfor %}</select></div>
-                    <div class="col-md-4"><select name="semester_id" class="form-select form-select-sm" required>{% for s in semesters %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
-                    <div class="col-md-4"><select name="section_id" class="form-select form-select-sm" required>{% for sec in sections %}<option value="{{ sec.id }}">Sec {{ sec.name }}</option>{% endfor %}</select></div>
-                    <div class="col-md-6"><select name="subject_id" class="form-select form-select-sm" required>{% for sub in subjects %}<option value="{{ sub.id }}">{{ sub.code }} - {{ sub.name }}</option>{% endfor %}</select></div>
-                    <div class="col-md-6"><select name="faculty_id" class="form-select form-select-sm" required>{% for f in faculty_list %}<option value="{{ f.id }}">{{ f.user.full_name }} ({{ f.employee_id }})</option>{% endfor %}</select></div>
-                    <div class="col-md-3">
+<div class="timetable-manage-grid mb-4">
+    <section class="scms-card dashboard-card">
+        <div class="card-header">Add Timetable Entry Manually</div>
+        <div class="card-body">
+            <form method="post" action="{{ url_for('timetable.save_entry') }}" class="timetable-entry-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="timetable-entry-row-3col">
+                    <label class="academic-field">Department *
+                        <select name="department_id" class="form-select form-select-sm" required>{% for d in departments %}<option value="{{ d.id }}">{{ d.code }}</option>{% endfor %}</select>
+                    </label>
+                    <label class="academic-field">Semester *
+                        <select name="semester_id" class="form-select form-select-sm" required>{% for s in semesters %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+                    </label>
+                    <label class="academic-field">Section *
+                        <select name="section_id" class="form-select form-select-sm" required>{% for sec in sections %}<option value="{{ sec.id }}">Sec {{ sec.name }}</option>{% endfor %}</select>
+                    </label>
+                </div>
+                <div class="timetable-entry-row-2col">
+                    <label class="academic-field">Subject *
+                        <select name="subject_id" class="form-select form-select-sm" required>{% for sub in subjects %}<option value="{{ sub.id }}">{{ sub.code }} - {{ sub.name }}</option>{% endfor %}</select>
+                    </label>
+                    <label class="academic-field">Faculty *
+                        <select name="faculty_id" class="form-select form-select-sm" required>{% for f in faculty_list %}<option value="{{ f.id }}">{{ f.user.full_name }} ({{ f.employee_id }})</option>{% endfor %}</select>
+                    </label>
+                </div>
+                <div class="timetable-entry-row-slot">
+                    <label class="academic-field">Day *
                         <select name="day_of_week" class="form-select form-select-sm" required>
                             {% for d in weekdays %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
                         </select>
-                    </div>
-                    <div class="col-md-3"><input type="time" name="start_time" class="form-control form-control-sm" required></div>
-                    <div class="col-md-3"><input type="time" name="end_time" class="form-control form-control-sm" required></div>
-                    <div class="col-md-3"><input type="text" name="classroom" class="form-control form-control-sm" placeholder="Room (e.g. 301)" required></div>
-                    <div class="col-12 mt-2"><button type="submit" class="btn btn-primary btn-sm">Add Timetable Slot</button></div>
-                </form>
-            </div>
+                    </label>
+                    <label class="academic-field">Start time *
+                        <input type="time" name="start_time" class="form-control form-control-sm" required>
+                    </label>
+                    <label class="academic-field">End time *
+                        <input type="time" name="end_time" class="form-control form-control-sm" required>
+                    </label>
+                    <label class="academic-field">Classroom *
+                        <input type="text" name="classroom" class="form-control form-control-sm" placeholder="Room (e.g. 301)" required>
+                    </label>
+                </div>
+                <div class="timetable-entry-actions">
+                    <button type="submit" class="btn btn-primary btn-sm academic-form-submit">Add Timetable Slot</button>
+                </div>
+            </form>
         </div>
-    </div>
+    </section>
 
-    <div class="col-lg-5">
-        <div class="scms-card h-100">
-            <div class="card-header">Bulk Import Timetable (CSV / Excel)</div>
-            <div class="card-body">
-                <form method="post" action="{{ url_for('timetable.import_timetable') }}" enctype="multipart/form-data" class="row g-2">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="col-12">
-                        <input type="file" name="timetable_file" class="form-control form-control-sm" accept=".csv,.xlsx" required>
-                    </div>
-                    <div class="col-12 small text-muted">
-                        Required columns: <code>department_code, semester, section, subject_code, faculty_employee_id, day_of_week, start_time, end_time, classroom</code>.
-                    </div>
-                    <div class="col-12 mt-2">
-                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Validate & Import File</button>
-                    </div>
-                </form>
-            </div>
+    <section class="scms-card dashboard-card">
+        <div class="card-header">Bulk Import Timetable (CSV / Excel)</div>
+        <div class="card-body">
+            <form method="post" action="{{ url_for('timetable.import_timetable') }}" enctype="multipart/form-data" class="timetable-import-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="academic-field">Timetable CSV / XLSX file *
+                    <input type="file" name="timetable_file" class="form-control form-control-sm" accept=".csv,.xlsx" required>
+                </label>
+                <div class="timetable-import-note">
+                    Required columns: <code>department_code, semester, section, subject_code, faculty_employee_id, day_of_week, start_time, end_time, classroom</code>.
+                </div>
+                <div class="mt-auto">
+                    <button type="submit" class="btn btn-outline-primary btn-sm w-100 academic-form-submit">Validate &amp; Import File</button>
+                </div>
+            </form>
         </div>
-    </div>
+    </section>
 </div>
 {% endif %}
 
@@ -216,41 +234,50 @@
 {% endif %}
 
 <!-- Academic Calendar -->
-<div class="scms-card">
-    <div class="card-header d-flex justify-content-between align-items-center">
+<section class="scms-card dashboard-card">
+    <div class="card-header">
         <span><i class="bi bi-calendar2-week me-2 text-primary"></i>Academic Calendar</span>
+        <span class="badge bg-light text-dark border fw-normal">{{ calendar_events|length }} event(s)</span>
     </div>
     <div class="card-body">
         {% if current_user.is_admin %}
-        <form method="post" action="{{ url_for('timetable.add_calendar_event') }}" class="row g-2 mb-3">
+        <form method="post" action="{{ url_for('timetable.add_calendar_event') }}" class="timetable-calendar-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="col-md-3"><input type="text" name="title" class="form-control form-control-sm" placeholder="Event Title" required></div>
-            <div class="col-md-2">
+            <label class="academic-field">Event title *
+                <input type="text" name="title" class="form-control form-control-sm" placeholder="Event Title" required>
+            </label>
+            <label class="academic-field">Type
                 <select name="event_type" class="form-select form-select-sm">
                     <option value="event">Event</option>
                     <option value="exam">Examination</option>
                     <option value="holiday">Holiday</option>
                     <option value="deadline">Deadline</option>
                 </select>
-            </div>
-            <div class="col-md-2"><input type="date" name="start_date" class="form-control form-control-sm" required></div>
-            <div class="col-md-2"><input type="date" name="end_date" class="form-control form-control-sm"></div>
-            <div class="col-md-2"><input type="text" name="description" class="form-control form-control-sm" placeholder="Notes"></div>
-            <div class="col-md-1"><button type="submit" class="btn btn-primary btn-sm w-100">Add</button></div>
+            </label>
+            <label class="academic-field">Start date *
+                <input type="date" name="start_date" class="form-control form-control-sm" required>
+            </label>
+            <label class="academic-field">End date
+                <input type="date" name="end_date" class="form-control form-control-sm">
+            </label>
+            <label class="academic-field">Notes
+                <input type="text" name="description" class="form-control form-control-sm" placeholder="Notes">
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm academic-form-submit">Add</button>
         </form>
         {% endif %}
-        <div class="table-responsive">
-            <table class="table table-sm mb-0 small">
+        <div class="table-responsive academic-table-wrap">
+            <table class="table table-sm table-hover align-middle mb-0 small">
                 <thead><tr><th>Date</th><th>Event</th><th>Type</th><th>Description</th>{% if current_user.is_admin %}<th class="text-end">Action</th>{% endif %}</tr></thead>
                 <tbody>
                     {% for ev in calendar_events %}
                     <tr>
-                        <td class="fw-semibold">{{ ev.start_date.strftime('%d %b %Y') }}{% if ev.end_date %} – {{ ev.end_date.strftime('%d %b %Y') }}{% endif %}</td>
+                        <td class="fw-semibold text-nowrap">{{ ev.start_date.strftime('%d %b %Y') }}{% if ev.end_date %} – {{ ev.end_date.strftime('%d %b %Y') }}{% endif %}</td>
                         <td>{{ ev.title }}</td>
                         <td><span class="badge bg-light text-dark border text-uppercase">{{ ev.event_type }}</span></td>
                         <td class="text-muted">{{ ev.description or '—' }}</td>
                         {% if current_user.is_admin %}
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
                             <form method="post" action="{{ url_for('timetable.delete_calendar_event', event_id=ev.id) }}" class="d-inline">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-link text-danger btn-sm p-0 text-decoration-none">Delete</button>
@@ -259,12 +286,13 @@
                         {% endif %}
                     </tr>
                     {% else %}
-                    <tr><td colspan="{{ 5 if current_user.is_admin else 4 }}" class="text-muted text-center py-3">No academic calendar events published yet.</td></tr>
+                    <tr><td colspan="{{ 5 if current_user.is_admin else 4 }}" class="text-muted text-center py-4">No academic calendar events published yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
+</section>
 </div>
 
 {% if current_user.is_admin %}

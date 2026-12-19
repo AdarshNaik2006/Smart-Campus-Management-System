@@ -1,54 +1,62 @@
 {% extends "base.html" %}
 {% block title %}Notices & Smart Analyzer{% endblock %}
 {% block content %}
-<div class="mb-3">
-    <h4 class="fw-bold mb-0">Notices & AI-Powered Smart Notice Analyzer</h4>
-    <div class="text-muted small">Upload text, PDF, or DOCX notices. Extracted targeting and deadlines require Admin approval before distribution.</div>
-</div>
+<div class="academics-page">
+    <div class="mb-3">
+        <h4 class="fw-bold mb-1">Notices &amp; AI-Powered Smart Notice Analyzer</h4>
+        <div class="text-muted small">Upload text, PDF, or DOCX notices. Extracted targeting and deadlines require Admin approval before distribution.</div>
+    </div>
 
-<div class="row g-3">
-    <div class="col-lg-5">
-        <div class="scms-card">
-            <div class="card-header"><i class="bi bi-cpu me-2 text-primary"></i>Create & Analyze Notice</div>
+    <div class="notices-manage-grid">
+        <section class="scms-card dashboard-card">
+            <div class="card-header">
+                <span><i class="bi bi-cpu me-2 text-primary"></i>Create &amp; Analyze Notice</span>
+            </div>
             <div class="card-body">
-                <form method="post" enctype="multipart/form-data" class="row g-2">
+                <form method="post" enctype="multipart/form-data" class="d-flex flex-column gap-3">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Notice Title *</label>
+                    <label class="academic-field">Notice Title *
                         <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g., Placement Training Registration" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Notice Text</label>
+                    </label>
+                    <label class="academic-field">Notice Text
                         <textarea name="content" rows="4" class="form-control form-control-sm" placeholder="e.g., All 5th semester CSE students must register for placement training before 15 December."></textarea>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Or Upload Document (PDF / DOCX / TXT)</label>
+                    </label>
+                    <label class="academic-field">Or Upload Document (PDF / DOCX / TXT)
                         <input type="file" name="attachment" class="form-control form-control-sm" accept=".pdf,.docx,.txt">
+                    </label>
+                    <div class="notices-date-pair">
+                        <label class="academic-field">Publish Date
+                            <input type="date" name="publish_date" class="form-control form-control-sm">
+                        </label>
+                        <label class="academic-field">Expiry Date (Optional)
+                            <input type="date" name="expiry_date" class="form-control form-control-sm">
+                        </label>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Publish Date</label>
-                        <input type="date" name="publish_date" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Expiry Date (Optional)</label>
-                        <input type="date" name="expiry_date" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-12 mt-2">
-                        <button type="submit" class="btn btn-primary btn-sm w-100">
-                            <i class="bi bi-magic me-1"></i>Analyze Notice & Save Draft
+                    <div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100 academic-form-submit">
+                            <i class="bi bi-magic me-1"></i>Analyze Notice &amp; Save Draft
                         </button>
                     </div>
                 </form>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <div class="col-lg-7">
-        <div class="scms-card">
-            <div class="card-header">Notice Queue & History</div>
+        <section class="scms-card dashboard-card">
+            <div class="card-header">
+                <span>Notice Queue &amp; History</span>
+                <span class="badge bg-light text-dark border fw-normal">{{ notices|length }} total</span>
+            </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0 small">
-                    <thead><tr><th>Title</th><th>Detected Audience</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Detected Audience</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
                     <tbody>
                         {% for n in notices %}
                         <tr>
@@ -102,7 +110,7 @@
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
     </div>
 </div>
 {% endblock %}
