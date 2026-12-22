@@ -124,6 +124,31 @@ body {
     flex-shrink: 0;
 }
 
+.brand-monogram {
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: -0.04em;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.campora-wordmark {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--scms-sage-deep);
+    flex-shrink: 0;
+}
+
+.campora-auth-mark {
+    font-weight: 800;
+    font-size: 1.65rem;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--scms-tomato);
+}
+
 .sidebar-brand .brand-title {
     font-size: 0.95rem;
     font-weight: 700;
@@ -218,6 +243,10 @@ body {
     min-width: 0;
 }
 
+.topbar.topbar-menu-open {
+    z-index: 1048;
+}
+
 .topbar-brand {
     min-width: 0;
     max-width: min(52vw, 36rem);
@@ -252,6 +281,19 @@ body {
     max-width: 100%;
 }
 
+.app-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.85rem 1.5rem;
+    border-top: 1px solid var(--scms-border);
+    background-color: rgba(255, 255, 255, 0.65);
+    color: var(--scms-muted);
+    font-size: 0.78rem;
+}
+
 /* Cards & Inputs */
 .scms-card {
     --bs-card-spacer-y: 1.15rem;
@@ -275,11 +317,15 @@ body {
 .scms-card > .list-group-flush {
     border-bottom-left-radius: 10px;
     border-bottom-right-radius: 10px;
-    overflow: hidden;
 }
 
 .scms-card > .list-group-flush > .list-group-item {
     padding: 0.72rem 1.25rem;
+}
+
+.scms-card > .list-group-flush > .list-group-item:last-child {
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
 }
 
 .scms-card > .table-responsive {
@@ -297,11 +343,142 @@ body {
     transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
-.scms-card:hover,
+.scms-card:hover {
+    border-color: var(--scms-sage);
+    box-shadow: 0 6px 18px rgba(95, 117, 75, 0.12);
+}
+
 .stat-card:hover {
     border-color: var(--scms-sage);
     box-shadow: 0 6px 18px rgba(95, 117, 75, 0.12);
     transform: translateY(-1px);
+}
+
+.scms-card.dropdown-host-open {
+    position: relative;
+    z-index: 1048;
+}
+
+/* Dropdowns & Action Menus */
+.dropdown.is-menu-open {
+    position: relative;
+    z-index: 1048;
+}
+
+.dropdown-menu {
+    z-index: 1048;
+    min-width: 11.75rem;
+    padding: 0.35rem;
+    border: 1px solid var(--scms-border);
+    border-radius: 10px;
+    background-color: var(--scms-surface);
+    box-shadow: 0 12px 30px rgba(31, 39, 29, 0.14);
+}
+
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.48rem 0.72rem;
+    border-radius: 7px;
+    color: var(--scms-text);
+    font-size: 0.84rem;
+    font-weight: 500;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.dropdown-item i {
+    flex: 0 0 auto;
+    font-size: 0.92rem;
+    color: var(--scms-muted);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: var(--scms-sage-soft);
+    color: var(--scms-sage-deep);
+}
+
+.dropdown-item:hover i,
+.dropdown-item:focus i {
+    color: var(--scms-sage-deep);
+}
+
+.dropdown-item:active,
+.dropdown-item.active {
+    background-color: var(--scms-tomato);
+    color: #ffffff;
+}
+
+.dropdown-item:active i,
+.dropdown-item.active i {
+    color: #ffffff;
+}
+
+.dropdown-item-danger {
+    color: #b42318;
+}
+
+.dropdown-item-danger i {
+    color: #b42318;
+}
+
+.dropdown-item-danger:hover,
+.dropdown-item-danger:focus {
+    background-color: var(--scms-tomato-soft);
+    color: #9e2415;
+}
+
+.dropdown-item-danger:hover i,
+.dropdown-item-danger:focus i {
+    color: #9e2415;
+}
+
+.campora-notif-menu {
+    width: min(19rem, calc(100vw - 1.5rem));
+}
+
+.campora-menu-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.72rem 0.35rem;
+}
+
+.campora-profile-summary {
+    padding: 0.45rem 0.72rem 0.4rem;
+    max-width: 17rem;
+}
+
+.row-action-cluster {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    flex-wrap: nowrap;
+}
+
+.btn-action-dots {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    border: 1px solid var(--scms-border);
+    background-color: var(--scms-offwhite);
+    color: var(--scms-text);
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.btn-action-dots:hover,
+.btn-action-dots:focus-visible,
+.btn-action-dots[aria-expanded="true"] {
+    background-color: var(--scms-sage-soft);
+    border-color: var(--scms-sage);
+    color: var(--scms-sage-deep);
 }
 
 .scms-card .card-header {
@@ -440,7 +617,7 @@ form[method="get"].d-flex > .btn {
 }
 
 .user-table .user-col-academic {
-    width: 24%;
+    width: 28%;
 }
 
 .user-table .user-col-status {
@@ -448,7 +625,7 @@ form[method="get"].d-flex > .btn {
 }
 
 .user-table .user-col-actions {
-    width: 20%;
+    width: 16%;
 }
 
 .user-table .user-col-email,
@@ -1305,9 +1482,7 @@ form[method="get"].d-flex > .btn {
 }
 
 .nav-pills .nav-link.active,
-.page-item.active .page-link,
-.dropdown-item.active,
-.dropdown-item:active {
+.page-item.active .page-link {
     background-color: var(--scms-tomato);
     border-color: var(--scms-tomato);
     color: #ffffff;
@@ -1793,6 +1968,9 @@ form[method="get"].d-flex > .btn {
     }
     .content-container {
         padding: 1rem 0.75rem;
+    }
+    .app-footer {
+        padding: 0.75rem;
     }
     .auth-page {
         padding: 1rem 0.75rem;

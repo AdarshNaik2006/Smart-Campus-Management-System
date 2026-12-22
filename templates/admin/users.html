@@ -116,19 +116,36 @@
                         {% endif %}
                     </td>
                     <td class="text-end">
-                        <div class="user-actions">
+                        <div class="row-action-cluster">
                             <a href="{{ url_for('admin.edit_user', user_id=u.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
                             {% if u.id != current_user.id %}
-                            <form method="post" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn btn-sm btn-outline-warning">
-                                    {{ 'Deactivate' if u.is_active else 'Activate' }}
+                            <div class="dropdown">
+                                <button type="button" class="btn btn-action-dots" data-bs-toggle="dropdown"
+                                        data-bs-popper-config='{"strategy":"fixed"}'
+                                        aria-expanded="false" aria-label="Account actions for {{ u.full_name }}" title="More actions">
+                                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                                 </button>
-                            </form>
-                            <form method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}" onsubmit="return confirm('Delete this user account permanently?');">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                            </form>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li>
+                                        <form method="post" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}" class="m-0">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi {{ 'bi-person-slash' if u.is_active else 'bi-person-check' }}" aria-hidden="true"></i>
+                                                <span>{{ 'Deactivate account' if u.is_active else 'Activate account' }}</span>
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li>
+                                        <form method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}" class="m-0" onsubmit="return confirm('Delete this user account permanently?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="dropdown-item dropdown-item-danger">
+                                                <i class="bi bi-trash" aria-hidden="true"></i><span>Delete user</span>
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
                             {% endif %}
                         </div>
                     </td>

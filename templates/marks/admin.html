@@ -110,7 +110,7 @@
                             <th>Subject</th>
                             <th>Sem</th>
                             <th>Max Marks</th>
-                            <th>Lock Status</th>
+                            <th class="text-end">Lock / Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -122,23 +122,44 @@
                             <td class="text-nowrap">{{ a.subject.code }}</td>
                             <td class="text-nowrap">{{ a.semester.number }}</td>
                             <td class="tabular-nums">{{ a.max_marks }}</td>
-                            <td>
-                                <div class="d-flex flex-wrap gap-1">
-                                    <form method="post" action="{{ url_for('marks.toggle_lock', assessment_id=a.id) }}">
+                            <td class="text-end">
+                                <div class="row-action-cluster">
+                                    <form method="post" action="{{ url_for('marks.toggle_lock', assessment_id=a.id) }}" class="m-0">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button type="submit" class="btn btn-sm {% if a.is_locked %}btn-warning{% else %}btn-outline-secondary{% endif %} py-0">
+                                        <button type="submit" class="btn btn-sm {% if a.is_locked %}btn-warning{% else %}btn-outline-secondary{% endif %} text-nowrap">
                                             {{ 'Locked (Unlock)' if a.is_locked else 'Open (Lock)' }}
                                         </button>
                                     </form>
-                                    <form method="post" action="{{ url_for('marks.delete_assessment', assessment_id=a.id) }}">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
-                                    </form>
+                                    <div class="dropdown">
+                                        <button type="button" class="btn btn-action-dots" data-bs-toggle="dropdown"
+                                                data-bs-popper-config='{"strategy":"fixed"}'
+                                                aria-expanded="false" aria-label="Assessment actions for {{ a.name }}" title="More actions">
+                                            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                            <li>
+                                                <form method="post" action="{{ url_for('marks.delete_assessment', assessment_id=a.id) }}" class="m-0" onsubmit="return confirm('Delete this assessment and its marks?');">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                    <button type="submit" class="dropdown-item dropdown-item-danger">
+                                                        <i class="bi bi-trash" aria-hidden="true"></i><span>Delete assessment</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        </ul>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="7" class="text-center text-muted py-4">No assessments created yet.</td></tr>
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="bi bi-award" aria-hidden="true"></i>
+                                    <strong>No assessments created yet</strong>
+                                    <span class="small">Create an assessment above to configure marks entry and VTU tags.</span>
+                                </div>
+                            </td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>

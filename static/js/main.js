@@ -200,6 +200,107 @@ document.addEventListener("DOMContentLoaded", function () {
         radio.addEventListener("change", updateAttendancePreviewCounts);
     });
     updateAttendancePreviewCounts();
+
+    // Dropdown menu positioning, z-index elevation, outside click & Escape handling
+    const dropdownToggles = document.querySelectorAll('[data-bs-toggle="dropdown"]');
+    dropdownToggles.forEach(function (toggle) {
+        if (!toggle.hasAttribute("data-bs-popper-config") && (toggle.closest(".table-responsive") || toggle.closest(".academic-table-wrap") || toggle.closest(".scms-card"))) {
+            toggle.setAttribute("data-bs-popper-config", '{"strategy":"fixed"}');
+        }
+    });
+
+    const clampDropdownToViewport = function (dropdownRoot) {
+        const menu = dropdownRoot ? dropdownRoot.querySelector(".dropdown-menu") : null;
+        if (!menu || !menu.classList.contains("show")) return;
+
+        menu.style.maxHeight = "";
+        menu.style.overflowY = "";
+        const rect = menu.getBoundingClientRect();
+        const pad = 8;
+        const maxBottom = window.innerHeight - pad;
+        if (rect.height > window.innerHeight - pad * 2) {
+            menu.style.maxHeight = (window.innerHeight - pad * 2) + "px";
+            menu.style.overflowY = "auto";
+        }
+        const currentTransform = menu.style.transform || "";
+        if (rect.right > window.innerWidth - pad) {
+            const shiftX = Math.round((window.innerWidth - pad) - rect.right);
+            menu.style.transform = currentTransform + " translateX(" + shiftX + "px)";
+        } else if (rect.left < pad) {
+            const shiftX = Math.round(pad - rect.left);
+            menu.style.transform = currentTransform + " translateX(" + shiftX + "px)";
+        }
+        const updatedRect = menu.getBoundingClientRect();
+        if (updatedRect.bottom > maxBottom) {
+            const overflowY = Math.round(updatedRect.bottom - maxBottom);
+            const trigger = dropdownRoot.querySelector('[data-bs-toggle="dropdown"]');
+            const triggerRect = trigger ? trigger.getBoundingClientRect() : null;
+            if (triggerRect && triggerRect.top > updatedRect.height + pad) {
+                const liftY = Math.round(updatedRect.height + triggerRect.height + 6);
+                menu.style.transform = (menu.style.transform || "") + " translateY(-" + liftY + "px)";
+            } else {
+                menu.style.maxHeight = Math.max(140, updatedRect.height - overflowY) + "px";
+                menu.style.overflowY = "auto";
+            }
+        }
+    };
+
+    document.addEventListener("show.bs.dropdown", function (event) {
+        const currentRoot = event.target.closest(".dropdown");
+        document.querySelectorAll('.dropdown-toggle.show[data-bs-toggle="dropdown"]').forEach(function (openToggle) {
+            const openRoot = openToggle.closest(".dropdown");
+            if (openRoot && openRoot !== currentRoot && typeof bootstrap !== "undefined" && bootstrap.Dropdown) {
+                const instance = bootstrap.Dropdown.getInstance(openToggle);
+                if (instance) instance.hide();
+            }
+        });
+        if (currentRoot) {
+            currentRoot.classList.add("is-menu-open");
+            const hostCard = currentRoot.closest(".scms-card");
+            if (hostCard) hostCard.classList.add("dropdown-host-open");
+            const hostTopbar = currentRoot.closest(".topbar");
+            if (hostTopbar) hostTopbar.classList.add("topbar-menu-open");
+        }
+    });
+
+    document.addEventListener("shown.bs.dropdown", function (event) {
+        const currentRoot = event.target.closest(".dropdown");
+        window.requestAnimationFrame(function () {
+            clampDropdownToViewport(currentRoot);
+        });
+    });
+
+    document.addEventListener("hide.bs.dropdown", function (event) {
+        const currentRoot = event.target.closest(".dropdown");
+        if (currentRoot) {
+            currentRoot.classList.remove("is-menu-open");
+            const menu = currentRoot.querySelector(".dropdown-menu");
+            if (menu) {
+                menu.style.maxHeight = "";
+                menu.style.overflowY = "";
+            }
+            const hostCard = currentRoot.closest(".scms-card");
+            if (hostCard && !hostCard.querySelector(".dropdown.is-menu-open")) {
+                hostCard.classList.remove("dropdown-host-open");
+            }
+            const hostTopbar = currentRoot.closest(".topbar");
+            if (hostTopbar && !hostTopbar.querySelector(".dropdown.is-menu-open")) {
+                hostTopbar.classList.remove("topbar-menu-open");
+            }
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape") return;
+        const openToggle = document.querySelector('.dropdown-toggle.show[data-bs-toggle="dropdown"]');
+        if (openToggle && typeof bootstrap !== "undefined" && bootstrap.Dropdown) {
+            const instance = bootstrap.Dropdown.getInstance(openToggle);
+            if (instance) {
+                instance.hide();
+                openToggle.focus();
+            }
+        }
+    });
 });
 
 function updateAttendancePreviewCounts() {

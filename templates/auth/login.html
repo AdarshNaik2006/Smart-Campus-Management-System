@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Admin Login' if request.endpoint == 'auth.admin_login' else 'Sign In' }} | {{ institution.institution_name if institution else 'Smart Campus Management System' }}{% endblock %}
+{% block title %}{{ 'Admin Login' if request.endpoint == 'auth.admin_login' else 'Sign In' }} | Smart Campus Management System{% endblock %}
 {% block auth_content %}
 <div class="auth-page">
     {% set is_admin_login = request.endpoint == 'auth.admin_login' %}
@@ -10,20 +10,20 @@
                 <div class="auth-card-brand">
                     <div class="auth-emblem">
                         {% if institution and institution.logo_path %}
-                            <img src="{{ url_for('auth.serve_logo', filename=institution.logo_path) }}" alt="" class="auth-emblem-image">
+                            <img src="{{ url_for('auth.serve_logo', filename=institution.logo_path) }}" alt="CAMPORA Logo" class="auth-emblem-image">
                         {% else %}
-                            <i class="bi bi-mortarboard-fill" aria-hidden="true"></i>
+                            <span class="campora-auth-mark" aria-hidden="true">C</span>
                         {% endif %}
                     </div>
                     <div class="auth-brand-copy">
-                        <div class="auth-brand-eyebrow">SMART CAMPUS PORTAL</div>
-                        <div class="auth-brand-name">{{ institution.institution_name if institution else 'Smart Campus Management System' }}</div>
+                        <div class="auth-brand-eyebrow">CAMPORA</div>
+                        <div class="auth-brand-name">{{ institution.institution_name if institution and institution.institution_name and institution.institution_name != 'CAMPORA' else 'Smart Campus Management System' }}</div>
                         <div class="auth-brand-tagline">{{ institution.institution_tagline if institution else 'Unified Academic & Campus Operations Portal' }}</div>
                     </div>
                 </div>
 
                 <div class="auth-brand-message">
-                    <div class="auth-brand-eyebrow">ONE CAMPUS, CONNECTED</div>
+                    <div class="auth-brand-eyebrow">CAMPORA &middot; ONE CAMPUS, CONNECTED</div>
                     <h2>Academic life, in focus.</h2>
                     <p>Access campus accounts, academic records, attendance, and updates in one secure place.</p>
                 </div>
@@ -112,7 +112,7 @@
 
                 <div class="auth-security-note auth-security-note-light">
                     <i class="bi bi-shield-lock" aria-hidden="true"></i>
-                    <span>Accounts are provisioned by the Campus Administrator.</span>
+                    <span>Accounts are provisioned by your CAMPORA Campus Administrator.</span>
                 </div>
             </div>
         </section>

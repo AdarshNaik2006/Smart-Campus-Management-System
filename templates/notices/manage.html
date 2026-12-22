@@ -54,7 +54,7 @@
                             <th>Detected Audience</th>
                             <th>Priority</th>
                             <th>Status</th>
-                            <th>Actions</th>
+                            <th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -81,23 +81,45 @@
                                     {{ n.status|capitalize }}
                                 </span>
                             </td>
-                            <td>
+                            <td class="text-end">
                                 {% if current_user.is_admin %}
-                                    <div class="d-flex flex-wrap gap-1">
-                                        <a href="{{ url_for('notices.review_notice', notice_id=n.id) }}" class="btn btn-sm btn-outline-primary py-0">
+                                    <div class="row-action-cluster">
+                                        <a href="{{ url_for('notices.review_notice', notice_id=n.id) }}" class="btn btn-sm btn-outline-primary text-nowrap">
                                             {{ 'Review & Approve' if n.status == 'draft' else 'Edit' }}
                                         </a>
-                                        {% if n.status == 'published' %}
-                                        <a href="{{ url_for('notices.distribution_details', notice_id=n.id) }}" class="btn btn-sm btn-outline-secondary py-0">Recipients</a>
-                                        <form method="post" action="{{ url_for('notices.archive_notice', notice_id=n.id) }}" class="d-inline">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button type="submit" class="btn btn-sm btn-outline-warning py-0">Archive</button>
-                                        </form>
-                                        {% endif %}
-                                        <form method="post" action="{{ url_for('notices.delete_notice', notice_id=n.id) }}" class="d-inline" onsubmit="return confirm('Delete this notice?');">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
-                                        </form>
+                                        <div class="dropdown">
+                                            <button type="button" class="btn btn-action-dots" data-bs-toggle="dropdown"
+                                                    data-bs-popper-config='{"strategy":"fixed"}'
+                                                    aria-expanded="false" aria-label="Notice actions for {{ n.title }}" title="More actions">
+                                                <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                                {% if n.status == 'published' %}
+                                                <li>
+                                                    <a class="dropdown-item" href="{{ url_for('notices.distribution_details', notice_id=n.id) }}">
+                                                        <i class="bi bi-people" aria-hidden="true"></i><span>View recipients</span>
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <form method="post" action="{{ url_for('notices.archive_notice', notice_id=n.id) }}" class="m-0">
+                                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                        <button type="submit" class="dropdown-item">
+                                                            <i class="bi bi-archive" aria-hidden="true"></i><span>Archive notice</span>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                <li><hr class="dropdown-divider my-1"></li>
+                                                {% endif %}
+                                                <li>
+                                                    <form method="post" action="{{ url_for('notices.delete_notice', notice_id=n.id) }}" class="m-0" onsubmit="return confirm('Delete this notice?');">
+                                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                        <button type="submit" class="dropdown-item dropdown-item-danger">
+                                                            <i class="bi bi-trash" aria-hidden="true"></i><span>Delete notice</span>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            </ul>
+                                        </div>
                                     </div>
                                 {% else %}
                                     <span class="text-muted">{{ 'Approved' if n.status == 'published' else 'Awaiting Admin' }}</span>
@@ -105,7 +127,15 @@
                             </td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="5" class="text-center text-muted py-4">No notices submitted yet.</td></tr>
+                        <tr>
+                            <td colspan="5">
+                                <div class="empty-state">
+                                    <i class="bi bi-megaphone" aria-hidden="true"></i>
+                                    <strong>No notices submitted yet</strong>
+                                    <span class="small">Create or upload a notice on the left to run Smart Notice Analyzer.</span>
+                                </div>
+                            </td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>

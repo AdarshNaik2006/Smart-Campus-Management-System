@@ -5,7 +5,7 @@
     <div>
         <h4 class="fw-bold mb-1">Welcome, {{ current_user.full_name }}</h4>
         <div class="text-muted small">
-            {{ profile.roll_number }} | {{ profile.department.code if profile.department else 'Dept N/A' }} — {{ profile.semester.name if profile.semester else 'Semester N/A' }} (Section {{ profile.section.name if profile.section else 'N/A' }})
+            CAMPORA Student Portal &middot; {{ profile.roll_number }} | {{ profile.department.code if profile.department else 'Dept N/A' }} — {{ profile.semester.name if profile.semester else 'Semester N/A' }} (Section {{ profile.section.name if profile.section else 'N/A' }})
         </div>
     </div>
     <div class="dashboard-actions">

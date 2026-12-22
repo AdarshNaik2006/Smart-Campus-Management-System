@@ -76,27 +76,45 @@
                             </div>
                             <div class="small text-muted">Due: {{ a.due_date.strftime('%d %b %Y, %H:%M') }}</div>
                         </div>
-                        <div class="d-flex flex-column gap-1 align-items-end">
-                            <a href="{{ url_for('assignments.review_submissions', assignment_id=a.id) }}" class="btn btn-sm btn-outline-primary">
+                        <div class="row-action-cluster flex-shrink-0">
+                            <a href="{{ url_for('assignments.review_submissions', assignment_id=a.id) }}" class="btn btn-sm btn-outline-primary text-nowrap">
                                 Submissions ({{ a.submissions|length }})
                             </a>
-                            <div class="d-flex gap-1">
-                                <form method="post" action="{{ url_for('assignments.toggle_allow_late', assignment_id=a.id) }}">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0">
-                                        {{ 'Disable Late' if a.allow_late else 'Allow Late' }}
-                                    </button>
-                                </form>
-                                <form method="post" action="{{ url_for('assignments.delete_assignment', assignment_id=a.id) }}" onsubmit="return confirm('Delete this assignment and all submissions?');">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
-                                </form>
+                            <div class="dropdown">
+                                <button type="button" class="btn btn-action-dots" data-bs-toggle="dropdown"
+                                        data-bs-popper-config='{"strategy":"fixed"}'
+                                        aria-expanded="false" aria-label="Assignment actions for {{ a.title }}" title="More actions">
+                                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li>
+                                        <form method="post" action="{{ url_for('assignments.toggle_allow_late', assignment_id=a.id) }}" class="m-0">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi {{ 'bi-clock-history' if not a.allow_late else 'bi-slash-circle' }}" aria-hidden="true"></i>
+                                                <span>{{ 'Disable late submissions' if a.allow_late else 'Allow late submissions' }}</span>
+                                            </button>
+                                        </form>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li>
+                                        <form method="post" action="{{ url_for('assignments.delete_assignment', assignment_id=a.id) }}" class="m-0" onsubmit="return confirm('Delete this assignment and all submissions?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="dropdown-item dropdown-item-danger">
+                                                <i class="bi bi-trash" aria-hidden="true"></i><span>Delete assignment</span>
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
                             </div>
                         </div>
                     </div>
                 </div>
                 {% else %}
-                <div class="p-4 text-center text-muted small">No assignments created yet.</div>
+                <div class="empty-state small">
+                    <i class="bi bi-journal-check" aria-hidden="true"></i>
+                    <span>No assignments created yet.</span>
+                </div>
                 {% endfor %}
             </div>
         </div>
