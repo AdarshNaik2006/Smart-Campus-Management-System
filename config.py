@@ -72,6 +72,19 @@ class Config:
     DEFAULT_LOW_MARKS_THRESHOLD = 40.0
     DEFAULT_LOW_SUBJECTS_COUNT_THRESHOLD = 2
 
+    PREDICTION_MODEL_PATH = (
+        os.path.normpath(os.getenv("PREDICTION_MODEL_PATH", "").strip())
+        if os.getenv("PREDICTION_MODEL_PATH", "").strip()
+        and os.path.isabs(os.getenv("PREDICTION_MODEL_PATH", "").strip())
+        else os.path.normpath(
+            os.path.join(
+                BASE_DIR,
+                os.getenv("PREDICTION_MODEL_PATH", "").strip()
+                or os.path.join("ml_experiments", "outputs", "train_val_test", "best_model_overall.joblib"),
+            )
+        )
+    )
+
 
 class TestConfig(Config):
     TESTING = True

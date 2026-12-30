@@ -25,10 +25,13 @@ from database.models import (
 )
 from ml_experiments.predictor import AcademicPerformancePredictor
 from services.prediction_service import (
+    PROJECT_ROOT,
     clear_predictor_cache,
     extract_student_subject_features,
     get_predictor,
     get_student_allowed_subjects,
+    is_model_artifact_available,
+    resolve_model_path,
 )
 from tests.conftest import login_as
 
@@ -872,3 +875,50 @@ def test_prediction_malformed_vtu_grade_card_falls_back_safely(client, monkeypat
     assert b"Manual Input Required" in resp.data
     assert b"Could not extract VTU CIE automatically" in resp.data
     assert b"secret_corrupt_mark_internal_detail" not in resp.data
+
+
+def test_prediction_model_path_anchored_to_project_root_regardless_of_cwd(client, monkeypatch, tmp_path):
+    """Relative paths and default model resolution stay anchored to project root when CWD differs."""
+    clear_predictor_cache()
+    expected = os.path.normpath(
+        os.path.join(
+            PROJECT_ROOT,
+            "ml_experiments",
+            "outputs",
+            "train_val_test",
+            "best_model_overall.joblib",
+        )
+    )
+    monkeypatch.chdir(tmp_path)
+
+    # Default app config resolves to project root, not tmp_path
+    assert resolve_model_path() == expected
+
+    # Relative PREDICTION_MODEL_PATH in config also resolves relative to project root
+    prev_cfg = client.application.config.get("PREDICTION_MODEL_PATH")
+    client.application.config["PREDICTION_MODEL_PATH"] = "ml_experiments/outputs/train_val_test/best_model_overall.joblib"
+    try:
+        assert resolve_model_path() == expected
+        assert resolve_model_path("ml_experiments/outputs/train_val_test/best_model_overall.joblib") == expected
+        if os.path.isfile(expected):
+            assert is_model_artifact_available() is True
+            cs501 = Subject.query.filter_by(code="CS501").first()
+            login_as(client, "student1@test.edu", "StudentPass123!")
+            get_resp = client.get(f"/prediction/student?subject_id={cs501.id}")
+            assert get_resp.status_code == 200
+            assert b"Model Artifact Not Deployed" not in get_resp.data
+            post_resp = client.post(
+                "/prediction/student",
+                data={
+                    "subject_id": cs501.id,
+                    "Previous_CGPA": "8.2",
+                    "Backlog_Count": "0",
+                    "Attendance_Percentage": "85",
+                    "Total_CIE_Marks": "40",
+                },
+            )
+            assert post_resp.status_code == 200
+            assert b"Estimated SEE Score" in post_resp.data
+    finally:
+        client.application.config["PREDICTION_MODEL_PATH"] = prev_cfg
+        clear_predictor_cache()

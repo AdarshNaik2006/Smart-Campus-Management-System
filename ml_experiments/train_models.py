@@ -17,7 +17,7 @@ from ml_experiments.preprocess import (
 
 # Store new experiment results separately from previous results.
 OUTPUT_DIR = os.path.join(
-    os.path.dirname(__file__),
+    os.path.dirname(os.path.abspath(__file__)),
     "outputs",
     "train_val_test",
 )

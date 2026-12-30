@@ -50,16 +50,37 @@ class ModelLoadError(RuntimeError):
 _PREDICTOR_LOCK = threading.RLock()
 _PREDICTOR_CACHE: dict[str, tuple[Optional[float], AcademicPerformancePredictor]] = {}
 
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_MODEL_RELATIVE_PATH = os.path.join(
+    "ml_experiments", "outputs", "train_val_test", "best_model_overall.joblib"
+)
+DEFAULT_MODEL_PATH = os.path.normpath(os.path.join(PROJECT_ROOT, DEFAULT_MODEL_RELATIVE_PATH))
+
+
+def _anchor_to_project_root(path_value: str) -> str:
+    """Resolve relative model paths against the project root rather than os.getcwd()."""
+    if os.path.isabs(path_value):
+        return os.path.normpath(path_value)
+    root = (
+        current_app.root_path
+        if has_app_context() and getattr(current_app, "root_path", None)
+        else PROJECT_ROOT
+    )
+    return os.path.normpath(os.path.join(root, path_value))
+
 
 def resolve_model_path(model_path: Optional[str] = None) -> str:
-    """Resolve the trained model artifact path without fabricating missing files."""
+    """Resolve the trained model artifact path anchored to the project root."""
     if model_path:
-        return os.path.abspath(model_path)
+        return _anchor_to_project_root(model_path)
     if has_app_context():
         configured = current_app.config.get("PREDICTION_MODEL_PATH")
         if configured:
-            return os.path.abspath(configured)
-    return os.path.abspath(AcademicPerformancePredictor().model_path)
+            return _anchor_to_project_root(configured)
+    env_configured = os.getenv("PREDICTION_MODEL_PATH", "").strip()
+    if env_configured:
+        return _anchor_to_project_root(env_configured)
+    return DEFAULT_MODEL_PATH
 
 
 def _get_artifact_mtime(path: str) -> Optional[float]:
